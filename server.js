@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Pool } = require('pg');
+const cloudinary = require('cloudinary').v2;
+const multer = require('multer');
 
 const root = __dirname;
 const dataDir = path.join(root, 'data');
@@ -15,6 +17,35 @@ if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
 const productsFile = path.join(dataDir, 'products.json');
 const ordersFile = path.join(dataDir, 'orders.json');
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPG, PNG, and WebP images are allowed.'));
+    }
+  }
+}).single('image');
+
+function parseUpload(req, res) {
+  return new Promise((resolve, reject) => {
+    upload(req, res, error => {
+      if (error) reject(error);
+      else resolve(req.file);
+    });
+  });
+}
 
 const starterProducts = [
   ['moonlight-pearl-necklace','Moonlight Pearl Necklace','Jewellery',1299,'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80','An elegant pearl-inspired necklace designed for everyday style and special occasions.'],
@@ -30,13 +61,17 @@ const starterProducts = [
 }));
 
 function read(file, fallback) {
-  try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
-  catch { return fallback; }
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
 }
 
 if (!fs.existsSync(productsFile)) {
   fs.writeFileSync(productsFile, JSON.stringify(starterProducts, null, 2));
 }
+
 if (!fs.existsSync(ordersFile)) {
   fs.writeFileSync(ordersFile, '[]');
 }
@@ -57,16 +92,22 @@ function send(res, status, data) {
 function parse(req) {
   return new Promise(resolve => {
     let raw = '';
+
     req.on('data', chunk => raw += chunk);
+
     req.on('end', () => {
-      try { resolve(JSON.parse(raw || '{}')); }
-      catch { resolve({}); }
+      try {
+        resolve(JSON.parse(raw || '{}'));
+      } catch {
+        resolve({});
+      }
     });
   });
 }
 
 function signedIn(req) {
   const cookie = req.headers.cookie || '';
+
   const token = cookie.split(';')
     .map(part => part.trim())
     .find(part => part.startsWith('hoshi_session='))
@@ -80,6 +121,7 @@ function needsLogin(req, res) {
     send(res, 401, { error: 'Please sign in' });
     return true;
   }
+
   return false;
 }
 
@@ -91,6 +133,7 @@ function staticFile(res, target) {
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
     '.svg': 'image/svg+xml'
   };
 
@@ -99,9 +142,11 @@ function staticFile(res, target) {
       res.writeHead(404);
       return res.end('Not found');
     }
+
     res.writeHead(200, {
       'Content-Type': types[path.extname(target)] || 'application/octet-stream'
     });
+
     res.end(file);
   });
 }
@@ -121,8 +166,8 @@ async function initializeDatabase() {
     )
   `);
 
-  // Import existing JSON products without overwriting database records.
   const oldProducts = read(productsFile, starterProducts);
+
   for (const product of oldProducts) {
     await pool.query(
       `INSERT INTO products (id, data)
@@ -132,8 +177,8 @@ async function initializeDatabase() {
     );
   }
 
-  // Import existing JSON orders without overwriting database records.
   const oldOrders = read(ordersFile, []);
+
   for (const order of oldOrders) {
     await pool.query(
       `INSERT INTO orders (id, data)
@@ -150,18 +195,69 @@ async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const pathname = url.pathname;
 
+  // Upload product image to Cloudinary
+  if (pathname === '/api/admin/upload-image' && req.method === 'POST') {
+    if (needsLogin(req, res)) return;
+
+    if (
+      !process.env.CLOUDINARY_CLOUD_NAME ||
+      !process.env.CLOUDINARY_API_KEY ||
+      !process.env.CLOUDINARY_API_SECRET
+    ) {
+      return send(res, 503, {
+        error: 'Image upload is not configured.'
+      });
+    }
+
+    try {
+      const file = await parseUpload(req, res);
+
+      if (!file) {
+        return send(res, 400, {
+          error: 'Please select an image.'
+        });
+      }
+
+      const result = await cloudinary.uploader.upload(
+        `data:${file.mimetype};base64,${file.buffer.toString('base64')}`,
+        {
+          folder: 'hoshi-studio/products',
+          resource_type: 'image'
+        }
+      );
+
+      return send(res, 200, {
+        url: result.secure_url
+      });
+
+    } catch (error) {
+      console.error('Image upload error:', error.message);
+
+      return send(res, 400, {
+        error: error.message || 'Image upload failed.'
+      });
+    }
+  }
+
   if (pathname === '/api/products' && req.method === 'GET') {
     const result = await pool.query(
-      `SELECT data FROM products ORDER BY id`
+      'SELECT data FROM products ORDER BY id'
     );
-    return send(res, 200, result.rows.map(row => row.data).filter(p => p.active));
+
+    return send(
+      res,
+      200,
+      result.rows.map(row => row.data).filter(p => p.active)
+    );
   }
 
   if (pathname === '/api/orders' && req.method === 'POST') {
     const body = await parse(req);
 
     if (!body.customer?.name || !body.customer?.phone || !body.items?.length) {
-      return send(res, 400, { error: 'Please complete your delivery details.' });
+      return send(res, 400, {
+        error: 'Please complete your delivery details.'
+      });
     }
 
     const order = {
@@ -196,11 +292,13 @@ async function handleRequest(req, res) {
       'Content-Type': 'application/json',
       'Set-Cookie': `hoshi_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/`
     });
+
     return res.end('{"ok":true}');
   }
 
   if (pathname === '/api/admin/logout' && req.method === 'POST') {
     const cookie = req.headers.cookie || '';
+
     const token = cookie.split(';')
       .map(part => part.trim())
       .find(part => part.startsWith('hoshi_session='))
@@ -211,13 +309,17 @@ async function handleRequest(req, res) {
     res.writeHead(200, {
       'Set-Cookie': 'hoshi_session=; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Path=/'
     });
+
     return res.end();
   }
 
   if (pathname === '/api/admin/products' && req.method === 'GET') {
     if (needsLogin(req, res)) return;
 
-    const result = await pool.query('SELECT data FROM products ORDER BY id');
+    const result = await pool.query(
+      'SELECT data FROM products ORDER BY id'
+    );
+
     return send(res, 200, result.rows.map(row => row.data));
   }
 
@@ -225,6 +327,7 @@ async function handleRequest(req, res) {
     if (needsLogin(req, res)) return;
 
     const body = await parse(req);
+
     const product = {
       id: body.id || crypto.randomUUID(),
       name: body.name || 'Untitled product',
@@ -249,7 +352,12 @@ async function handleRequest(req, res) {
     if (needsLogin(req, res)) return;
 
     const id = decodeURIComponent(pathname.split('/').pop());
-    await pool.query('DELETE FROM products WHERE id = $1', [id]);
+
+    await pool.query(
+      'DELETE FROM products WHERE id = $1',
+      [id]
+    );
+
     return send(res, 200, { ok: true });
   }
 
@@ -259,6 +367,7 @@ async function handleRequest(req, res) {
     const result = await pool.query(
       `SELECT data FROM orders ORDER BY data->>'createdAt' DESC`
     );
+
     return send(res, 200, result.rows.map(row => row.data));
   }
 
@@ -266,7 +375,10 @@ async function handleRequest(req, res) {
     ? path.join(root, 'index.html')
     : path.resolve(root, '.' + pathname);
 
-  if (!target.startsWith(root + path.sep) && target !== path.join(root, 'index.html')) {
+  if (
+    !target.startsWith(root + path.sep) &&
+    target !== path.join(root, 'index.html')
+  ) {
     res.writeHead(403);
     return res.end();
   }
@@ -284,7 +396,9 @@ async function start() {
   http.createServer((req, res) => {
     handleRequest(req, res).catch(error => {
       console.error('Request error:', error.message);
-      send(res, 500, { error: 'Server error. Please try again.' });
+      send(res, 500, {
+        error: 'Server error. Please try again.'
+      });
     });
   }).listen(port, '0.0.0.0', () => {
     console.log(`Hoshi Studio running on port ${port}`);
