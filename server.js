@@ -195,7 +195,7 @@ async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const pathname = url.pathname;
 
-  // Upload product image to Cloudinary
+  // Cloudinary image upload
   if (pathname === '/api/admin/upload-image' && req.method === 'POST') {
     if (needsLogin(req, res)) return;
 
@@ -239,6 +239,7 @@ async function handleRequest(req, res) {
     }
   }
 
+  // Public products
   if (pathname === '/api/products' && req.method === 'GET') {
     const result = await pool.query(
       'SELECT data FROM products ORDER BY id'
@@ -251,6 +252,7 @@ async function handleRequest(req, res) {
     );
   }
 
+  // Customer order creation
   if (pathname === '/api/orders' && req.method === 'POST') {
     const body = await parse(req);
 
@@ -263,7 +265,7 @@ async function handleRequest(req, res) {
     const order = {
       id: `HS-${Date.now().toString().slice(-7)}`,
       createdAt: new Date().toISOString(),
-      status: 'Payment pending',
+      status: 'Pending',
       paymentMethod: body.paymentMethod || 'UPI',
       customer: body.customer,
       items: body.items,
@@ -278,6 +280,7 @@ async function handleRequest(req, res) {
     return send(res, 201, { order });
   }
 
+  // Admin login
   if (pathname === '/api/admin/login' && req.method === 'POST') {
     const body = await parse(req);
 
@@ -296,6 +299,7 @@ async function handleRequest(req, res) {
     return res.end('{"ok":true}');
   }
 
+  // Admin logout
   if (pathname === '/api/admin/logout' && req.method === 'POST') {
     const cookie = req.headers.cookie || '';
 
@@ -313,6 +317,7 @@ async function handleRequest(req, res) {
     return res.end();
   }
 
+  // Admin products list
   if (pathname === '/api/admin/products' && req.method === 'GET') {
     if (needsLogin(req, res)) return;
 
@@ -323,6 +328,7 @@ async function handleRequest(req, res) {
     return send(res, 200, result.rows.map(row => row.data));
   }
 
+  // Add or edit product
   if (pathname === '/api/admin/products' && req.method === 'POST') {
     if (needsLogin(req, res)) return;
 
@@ -348,6 +354,7 @@ async function handleRequest(req, res) {
     return send(res, 200, product);
   }
 
+  // Delete product
   if (pathname.startsWith('/api/admin/products/') && req.method === 'DELETE') {
     if (needsLogin(req, res)) return;
 
@@ -361,6 +368,62 @@ async function handleRequest(req, res) {
     return send(res, 200, { ok: true });
   }
 
+  // Update order status
+  if (
+    pathname.startsWith('/api/admin/orders/') &&
+    pathname.endsWith('/status') &&
+    req.method === 'POST'
+  ) {
+    if (needsLogin(req, res)) return;
+
+    const body = await parse(req);
+
+    const allowedStatuses = [
+      'Pending',
+      'Processing',
+      'Shipped',
+      'Delivered',
+      'Cancelled'
+    ];
+
+    if (!allowedStatuses.includes(body.status)) {
+      return send(res, 400, {
+        error: 'Invalid order status.'
+      });
+    }
+
+    const id = decodeURIComponent(
+      pathname.split('/').slice(-2, -1)[0]
+    );
+
+    const result = await pool.query(
+      'SELECT data FROM orders WHERE id = $1',
+      [id]
+    );
+
+    if (!result.rows.length) {
+      return send(res, 404, {
+        error: 'Order not found.'
+      });
+    }
+
+    const updatedOrder = {
+      ...result.rows[0].data,
+      status: body.status
+    };
+
+    await pool.query(
+      'UPDATE orders SET data = $1::jsonb WHERE id = $2',
+      [JSON.stringify(updatedOrder), id]
+    );
+
+    return send(res, 200, {
+      ok: true,
+      order: updatedOrder
+    });
+  }
+
+  // Admin orders list
   if (pathname === '/api/admin/orders' && req.method === 'GET') {
     if (needsLogin(req, res)) return;
 
@@ -371,6 +434,7 @@ async function handleRequest(req, res) {
     return send(res, 200, result.rows.map(row => row.data));
   }
 
+  // Static files
   const target = pathname === '/'
     ? path.join(root, 'index.html')
     : path.resolve(root, '.' + pathname);
