@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fafafa;color:#161616;font:14px Arial,sans-serif}
-header{height:72px;background:#111;color:white;padding:0 max(22px,5vw);display:flex;align-items:center;justify-content:space-between}
+header{min-height:72px;background:#111;color:white;padding:12px max(22px,5vw);display:flex;align-items:center;justify-content:space-between}
 header strong{font-size:20px}
 button{border:0;border-radius:7px;padding:10px 14px;background:#111;color:white;font-weight:700;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -29,8 +29,11 @@ th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #eee}
 th{font-size:11px;color:#777;text-transform:uppercase}
 .thumb{width:42px;height:42px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:9px}
 .status{background:#ddf0d8;padding:5px 7px;border-radius:4px;font-size:11px}
-.order{display:flex;justify-content:space-between;padding:13px 0;border-top:1px solid #eee}
+.order{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:15px 0;border-top:1px solid #eee}
 .order p{margin:5px 0 0;color:#777;font-size:12px}
+.order-right{text-align:right;min-width:180px}
+.status-select{margin-top:8px;padding:8px;border:1px solid #ddd;border-radius:7px;background:white;font:13px Arial;max-width:180px;width:100%}
+#orderMessage{font-size:12px;color:#26732a;margin-top:10px}
 dialog{border:0;border-radius:14px;width:min(500px,calc(100% - 30px));padding:28px;box-shadow:0 15px 50px #0004}
 dialog::backdrop{background:#0008}
 label{display:block;font-size:12px;font-weight:700;margin:11px 0 5px}
@@ -43,9 +46,14 @@ input,textarea{width:100%;padding:10px;border:1px solid #ddd;border-radius:7px;f
 .upload-help{font-size:12px;color:#777;margin-top:6px}
 #uploadStatus{font-size:12px;margin-top:8px;color:#555}
 @media(max-width:650px){
+main{padding:28px 14px}
+h1{font-size:32px}
 .stats{grid-template-columns:1fr}
-.panel{overflow:auto}
+.panel{padding:15px;overflow:auto}
 table{min-width:600px}
+.order{align-items:flex-start;flex-direction:column}
+.order-right{text-align:left;width:100%}
+.status-select{max-width:100%}
 }
 </style>
 </head>
@@ -87,6 +95,7 @@ table{min-width:600px}
 <section class="panel">
 <div class="head"><h2>Recent orders</h2></div>
 <div id="orders"></div>
+<div id="orderMessage"></div>
 </section>
 </main>
 
@@ -106,11 +115,7 @@ table{min-width:600px}
 <input name="price" type="number" min="0" required>
 
 <label>Upload image from computer</label>
-<input
-  type="file"
-  id="imageFile"
-  accept="image/jpeg,image/png,image/webp"
->
+<input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp">
 <div class="upload-help">JPG, PNG or WebP · Maximum 5 MB</div>
 
 <img id="imagePreview" class="image-preview" alt="Image preview">
@@ -144,8 +149,26 @@ let products = [];
 let selectedFile = null;
 let previewUrl = null;
 
+const allowedStatuses = [
+  'Pending',
+  'Processing',
+  'Shipped',
+  'Delivered',
+  'Cancelled'
+];
+
 const money = n =>
-  '₹' + new Intl.NumberFormat('en-IN').format(n);
+  '₹' + new Intl.NumberFormat('en-IN').format(Number(n) || 0);
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[char]);
+}
 
 async function api(u,o) {
   const r = await fetch(u,o);
@@ -182,49 +205,92 @@ async function load() {
       </div>
       <div class="stat">
         <span>Order value</span>
-        <strong>${money(orders.reduce((t,o)=>t+o.total,0))}</strong>
+        <strong>${money(orders.reduce((t,o)=>t+(Number(o.total)||0),0))}</strong>
       </div>
     `;
 
-    $('#products').innerHTML = products.map(p => `
+    $('#products').innerHTML = products.map((p,i) => `
       <tr>
         <td>
-          <img class="thumb" src="${p.image}" alt="">
-          <b>${p.name}</b>
+          ${p.image ? `<img class="thumb" src="${escapeHtml(p.image)}" alt="">` : ''}
+          <b>${escapeHtml(p.name)}</b>
         </td>
-        <td>${p.category}</td>
+        <td>${escapeHtml(p.category)}</td>
         <td>${money(p.price)}</td>
         <td>
           <span class="status">${p.active?'Live':'Hidden'}</span>
         </td>
         <td>
-          <button class="light" style="color:#111;border:1px solid #ddd"
-            onclick="edit('${p.id}')">Edit</button>
-          <button class="danger"
-            onclick="removeProduct('${p.id}')">Delete</button>
+          <button class="light edit-product" data-index="${i}" style="color:#111;border:1px solid #ddd">Edit</button>
+          <button class="danger delete-product" data-index="${i}">Delete</button>
         </td>
       </tr>
     `).join('');
 
     $('#orders').innerHTML = orders.length
-      ? orders.map(o => `
-        <div class="order">
-          <div>
-            <b>${o.id}</b>
-            <p>${o.customer.name} · ${new Date(o.createdAt).toLocaleDateString('en-IN')}</p>
-          </div>
-          <div>
-            <b>${money(o.total)}</b>
-            <p>${o.paymentMethod} · ${o.status}</p>
-          </div>
-        </div>
-      `).join('')
+      ? orders.map(o => {
+          const currentStatus = allowedStatuses.includes(o.status)
+            ? o.status
+            : 'Pending';
+
+          return `
+            <div class="order">
+              <div>
+                <b>${escapeHtml(o.id)}</b>
+                <p>${escapeHtml(o.customer?.name || 'Customer')} · ${o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : ''}</p>
+              </div>
+              <div class="order-right">
+                <b>${money(o.total)}</b>
+                <p>${escapeHtml(o.paymentMethod || 'Not specified')}</p>
+                <label for="status-${escapeHtml(o.id)}">Order Status</label>
+                <select class="status-select order-status"
+                  id="status-${escapeHtml(o.id)}"
+                  data-id="${escapeHtml(o.id)}">
+                  ${allowedStatuses.map(s => `
+                    <option value="${s}" ${s===currentStatus?'selected':''}>${s}</option>
+                  `).join('')}
+                </select>
+              </div>
+            </div>
+          `;
+        }).join('')
       : '<p style="color:#777">Orders from your store will appear here.</p>';
 
   } catch(error) {
     alert(error.message);
   }
 }
+
+async function updateOrderStatus(id, status, select) {
+  select.disabled = true;
+  $('#orderMessage').textContent = 'Updating order status...';
+
+  try {
+    await api('/api/admin/orders/' + encodeURIComponent(id) + '/status', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({status})
+    });
+
+    $('#orderMessage').textContent = 'Order status updated successfully!';
+    await load();
+
+  } catch(error) {
+    alert(error.message);
+    await load();
+  } finally {
+    select.disabled = false;
+  }
+}
+
+$('#orders').addEventListener('change', e => {
+  if(!e.target.classList.contains('order-status')) return;
+
+  const id = e.target.dataset.id;
+  const status = e.target.value;
+
+  updateOrderStatus(id, status, e.target);
+});
 
 function clearPreview() {
   if(previewUrl) {
@@ -331,23 +397,32 @@ $('#cancel').onclick = () => {
   $('#dialog').close();
 };
 
-window.edit = id => {
-  openForm(products.find(p => p.id === id));
-};
+$('#products').addEventListener('click', async e => {
+  const editButton = e.target.closest('.edit-product');
+  const deleteButton = e.target.closest('.delete-product');
 
-window.removeProduct = async id => {
-  if(confirm('Delete this product?')) {
-    try {
-      await api('/api/admin/products/' + encodeURIComponent(id), {
-        method: 'DELETE'
-      });
+  if(editButton) {
+    const p = products[Number(editButton.dataset.index)];
+    if(p) openForm(p);
+  }
 
-      await load();
-    } catch(error) {
-      alert(error.message);
+  if(deleteButton) {
+    const p = products[Number(deleteButton.dataset.index)];
+    if(!p) return;
+
+    if(confirm('Delete this product?')) {
+      try {
+        await api('/api/admin/products/' + encodeURIComponent(p.id), {
+          method: 'DELETE'
+        });
+
+        await load();
+      } catch(error) {
+        alert(error.message);
+      }
     }
   }
-};
+});
 
 $('#form').onsubmit = async e => {
   e.preventDefault();
@@ -365,9 +440,7 @@ $('#form').onsubmit = async e => {
 
     if(selectedFile) {
       $('#uploadStatus').textContent = 'Uploading image...';
-
       b.image = await uploadImage(selectedFile);
-
       $('#uploadStatus').textContent = 'Image uploaded successfully!';
     }
 
