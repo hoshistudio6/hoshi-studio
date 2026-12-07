@@ -967,6 +967,79 @@ footer a:hover{
     transform:translateX(-50%) translateY(0);
 }
 
+
+/* ================= ORDER SUCCESS ================= */
+
+.order-success-modal{
+    position:fixed;
+    inset:0;
+    z-index:7000;
+    background:rgba(0,0,0,.68);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+.order-success-modal.show{display:flex;}
+.order-success-box{
+    width:min(480px,100%);
+    background:#fff;
+    border-radius:18px;
+    padding:35px 28px;
+    text-align:center;
+    box-shadow:0 25px 70px rgba(0,0,0,.25);
+}
+.order-success-icon{
+    width:64px;
+    height:64px;
+    margin:0 auto 18px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#e8f8ed;
+    color:#16843b;
+    font-size:34px;
+    font-weight:800;
+}
+.order-success-box h2{font-size:25px;margin-bottom:10px;}
+.order-success-box p{color:#666;line-height:1.6;font-size:14px;}
+.order-id-card{
+    margin:22px 0;
+    padding:16px;
+    border:1px dashed #bbb;
+    border-radius:10px;
+    background:#fafafa;
+}
+.order-id-card small{
+    display:block;
+    color:#777;
+    margin-bottom:7px;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+}
+.order-id-value{
+    font-size:23px;
+    font-weight:800;
+    letter-spacing:1px;
+    overflow-wrap:anywhere;
+}
+.order-success-actions{
+    display:grid;
+    gap:10px;
+}
+.order-success-actions .btn{width:100%;}
+.order-copy-btn{
+    border:1px solid #ddd;
+    background:#fff;
+    color:#222;
+    padding:13px 18px;
+    border-radius:9px;
+    cursor:pointer;
+    font-weight:700;
+}
+
 /* ================= MOBILE ================= */
 
 @media(max-width:900px){
@@ -1779,6 +1852,24 @@ Place Order
 
 <div class="toast" id="toast"></div>
 
+<div class="order-success-modal" id="orderSuccessModal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
+    <div class="order-success-box">
+        <div class="order-success-icon">✓</div>
+        <h2 id="orderSuccessTitle">Order Placed Successfully!</h2>
+        <p>Thank you for shopping with Hoshi Studio. Please save your Order ID to track your order later.</p>
+        <div class="order-id-card">
+            <small>Your Order ID</small>
+            <div class="order-id-value" id="successOrderId">—</div>
+        </div>
+        <div class="order-success-actions">
+            <button type="button" class="btn btn-primary" id="trackNewOrderButton">Track My Order</button>
+            <button type="button" class="order-copy-btn" onclick="copyNewOrderId()">Copy Order ID</button>
+            <button type="button" class="order-copy-btn" onclick="closeOrderSuccess()">Continue Shopping</button>
+        </div>
+    </div>
+</div>
+
+
 
 <script>
 
@@ -2324,17 +2415,51 @@ async function placeOrder(event){
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'Order could not be saved');
+        const orderId = result.order && result.order.id;
+        if (!orderId) throw new Error('Order was saved, but the Order ID was not returned. Please contact Hoshi Studio.');
+
         cart = [];
         updateCart();
         closeCheckout();
         form.reset();
-        showToast("Order received! #" + result.order.id);
+        showOrderSuccess(orderId);
     } catch (error) {
         showToast(error.message);
     }
 
 }
 
+
+
+/* ================= ORDER SUCCESS HELPERS ================= */
+
+let latestOrderId = "";
+
+function showOrderSuccess(orderId){
+    latestOrderId = String(orderId);
+    document.getElementById("successOrderId").textContent = latestOrderId;
+
+    const trackButton = document.getElementById("trackNewOrderButton");
+    trackButton.onclick = function(){
+        window.location.href = "/tracking.html?id=" + encodeURIComponent(latestOrderId);
+    };
+
+    document.getElementById("orderSuccessModal").classList.add("show");
+}
+
+function closeOrderSuccess(){
+    document.getElementById("orderSuccessModal").classList.remove("show");
+}
+
+async function copyNewOrderId(){
+    if (!latestOrderId) return;
+    try {
+        await navigator.clipboard.writeText(latestOrderId);
+        showToast("Order ID copied!");
+    } catch (error) {
+        showToast("Please copy your Order ID: " + latestOrderId);
+    }
+}
 
 /* ================= WISHLIST ================= */
 
