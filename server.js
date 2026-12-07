@@ -13,7 +13,9 @@ const port = process.env.PORT || 3000;
 const adminPassword = process.env.ADMIN_PASSWORD || 'hoshi-admin';
 const sessions = new Set();
 
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
 
 const productsFile = path.join(dataDir, 'products.json');
 const ordersFile = path.join(dataDir, 'orders.json');
@@ -57,7 +59,14 @@ const starterProducts = [
   ['miniature-sculpture','Miniature Decorative Sculpture','Artifacts',2299,'https://images.unsplash.com/photo-1577083552431-6e5fd01988b5?auto=format&fit=crop&w=800&q=80','A unique miniature sculpture that works beautifully as a statement decor piece.'],
   ['artisan-bowl','Artisan Decorative Bowl','Artifacts',1399,'https://images.unsplash.com/photo-1610701596061-2ecf227c7d6b?auto=format&fit=crop&w=800&q=80','A decorative artisan-style bowl perfect for modern interiors.']
 ].map(([id,name,category,price,image,description]) => ({
-  id,name,category,price,image,description,badge:'NEW',active:true
+  id,
+  name,
+  category,
+  price,
+  image,
+  description,
+  badge: 'NEW',
+  active: true
 }));
 
 function read(file, fallback) {
@@ -85,7 +94,12 @@ const pool = new Pool({
 
 function send(res, status, data) {
   if (res.headersSent) return;
-  res.writeHead(status, { 'Content-Type': 'application/json' });
+
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+
   res.end(JSON.stringify(data));
 }
 
@@ -93,7 +107,9 @@ function parse(req) {
   return new Promise(resolve => {
     let raw = '';
 
-    req.on('data', chunk => raw += chunk);
+    req.on('data', chunk => {
+      raw += chunk;
+    });
 
     req.on('end', () => {
       try {
@@ -256,7 +272,11 @@ async function handleRequest(req, res) {
   if (pathname === '/api/orders' && req.method === 'POST') {
     const body = await parse(req);
 
-    if (!body.customer?.name || !body.customer?.phone || !body.items?.length) {
+    if (
+      !body.customer?.name ||
+      !body.customer?.phone ||
+      !body.items?.length
+    ) {
       return send(res, 400, {
         error: 'Please complete your delivery details.'
       });
@@ -280,12 +300,45 @@ async function handleRequest(req, res) {
     return send(res, 201, { order });
   }
 
+  // Customer order tracking
+  // Only limited order information is returned.
+  if (pathname === '/api/track-order' && req.method === 'GET') {
+    const orderId = (url.searchParams.get('id') || '').trim();
+
+    if (!/^HS-[A-Za-z0-9-]{1,30}$/i.test(orderId)) {
+      return send(res, 400, {
+        error: 'Please enter a valid Order ID.'
+      });
+    }
+
+    const result = await pool.query(
+      'SELECT data FROM orders WHERE id = $1',
+      [orderId]
+    );
+
+    if (!result.rows.length) {
+      return send(res, 404, {
+        error: 'Order not found. Please check your Order ID.'
+      });
+    }
+
+    const order = result.rows[0].data;
+
+    return send(res, 200, {
+      orderId: order.id,
+      createdAt: order.createdAt,
+      status: order.status || 'Pending'
+    });
+  }
+
   // Admin login
   if (pathname === '/api/admin/login' && req.method === 'POST') {
     const body = await parse(req);
 
     if (body.password !== adminPassword) {
-      return send(res, 401, { error: 'Incorrect password' });
+      return send(res, 401, {
+        error: 'Incorrect password'
+      });
     }
 
     const token = crypto.randomBytes(32).toString('hex');
@@ -346,7 +399,8 @@ async function handleRequest(req, res) {
     };
 
     await pool.query(
-      `INSERT INTO products (id, data) VALUES ($1, $2::jsonb)
+      `INSERT INTO products (id, data)
+       VALUES ($1, $2::jsonb)
        ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
       [product.id, JSON.stringify(product)]
     );
@@ -355,7 +409,10 @@ async function handleRequest(req, res) {
   }
 
   // Delete product
-  if (pathname.startsWith('/api/admin/products/') && req.method === 'DELETE') {
+  if (
+    pathname.startsWith('/api/admin/products/') &&
+    req.method === 'DELETE'
+  ) {
     if (needsLogin(req, res)) return;
 
     const id = decodeURIComponent(pathname.split('/').pop());
@@ -460,6 +517,7 @@ async function start() {
   http.createServer((req, res) => {
     handleRequest(req, res).catch(error => {
       console.error('Request error:', error.message);
+
       send(res, 500, {
         error: 'Server error. Please try again.'
       });
