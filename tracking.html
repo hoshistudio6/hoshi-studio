@@ -1,0 +1,242 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Track Your Order — Hoshi Studio</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#faf8f7;
+  color:#171717;
+}
+header{
+  background:#111;
+  color:white;
+  padding:20px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.logo{font-size:23px;font-weight:bold}
+.logo span{color:#e60018}
+header a{color:white;text-decoration:none}
+main{
+  max-width:650px;
+  margin:65px auto;
+  padding:0 20px;
+}
+.card{
+  background:white;
+  padding:32px;
+  border-radius:15px;
+  box-shadow:0 8px 30px #0000000b;
+}
+h1{font-size:32px;margin:0 0 10px}
+.intro{color:#777;line-height:1.6}
+label{
+  display:block;
+  margin:25px 0 8px;
+  font-weight:bold;
+  font-size:13px;
+}
+input{
+  width:100%;
+  padding:14px;
+  border:1px solid #ddd;
+  border-radius:8px;
+  font-size:16px;
+}
+button{
+  width:100%;
+  margin-top:15px;
+  padding:14px;
+  border:0;
+  border-radius:8px;
+  background:#111;
+  color:white;
+  font-size:15px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.6;cursor:not-allowed}
+#message{
+  margin-top:18px;
+  font-size:14px;
+  line-height:1.5;
+}
+#result{
+  display:none;
+  margin-top:28px;
+  padding-top:25px;
+  border-top:1px solid #eee;
+}
+.order-id{color:#777;font-size:13px}
+.current-status{
+  font-size:25px;
+  font-weight:bold;
+  margin:8px 0 22px;
+}
+.steps{margin-top:22px}
+.step{
+  display:flex;
+  gap:13px;
+  align-items:center;
+  padding:12px 0;
+  color:#999;
+}
+.dot{
+  width:13px;
+  height:13px;
+  border-radius:50%;
+  background:#ddd;
+  flex-shrink:0;
+}
+.step.done{color:#222;font-weight:bold}
+.step.done .dot{background:#26934b}
+.cancelled{
+  padding:13px;
+  background:#fff0f0;
+  color:#bd1726;
+  border-radius:8px;
+  font-weight:bold;
+}
+footer{
+  text-align:center;
+  color:#888;
+  padding:30px 15px;
+  font-size:12px;
+}
+@media(max-width:500px){
+  main{margin:35px auto}
+  .card{padding:23px}
+  h1{font-size:27px}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">Hoshi <span>Studio</span></div>
+  <a href="/">Back to Store</a>
+</header>
+
+<main>
+  <section class="card">
+    <h1>Track Your Order</h1>
+    <p class="intro">
+      Enter your Order ID below to check the latest status of your Hoshi Studio order.
+    </p>
+
+    <form id="trackForm">
+      <label for="orderId">Your Order ID</label>
+      <input
+        id="orderId"
+        type="text"
+        placeholder="Example: HS-1234567"
+        required
+        maxlength="40"
+        autocomplete="off"
+      >
+      <button id="trackButton" type="submit">Track Order</button>
+    </form>
+
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <section id="result">
+      <div class="order-id">ORDER ID</div>
+      <strong id="resultId"></strong>
+
+      <p style="color:#777;margin-bottom:5px">Current Order Status</p>
+      <div class="current-status" id="currentStatus"></div>
+
+      <div id="progress" class="steps"></div>
+      <p id="orderDate" style="color:#888;font-size:12px"></p>
+    </section>
+  </section>
+</main>
+
+<footer>© Hoshi Studio. Thank you for shopping with us.</footer>
+
+<script>
+const form = document.getElementById('trackForm');
+const button = document.getElementById('trackButton');
+const message = document.getElementById('message');
+const result = document.getElementById('result');
+
+const statuses = [
+  'Pending',
+  'Processing',
+  'Shipped',
+  'Delivered'
+];
+
+function showProgress(status) {
+  const progress = document.getElementById('progress');
+
+  if(status === 'Cancelled') {
+    progress.innerHTML =
+      '<div class="cancelled">This order has been cancelled.</div>';
+    return;
+  }
+
+  const currentIndex = statuses.indexOf(status);
+
+  progress.innerHTML = statuses.map((s, index) => `
+    <div class="step ${currentIndex >= index ? 'done' : ''}">
+      <span class="dot"></span>
+      <span>${s}</span>
+    </div>
+  `).join('');
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const id = document.getElementById('orderId').value.trim();
+
+  result.style.display = 'none';
+  message.style.color = '#555';
+  message.textContent = 'Checking your order...';
+  button.disabled = true;
+  button.textContent = 'Please wait...';
+
+  try {
+    const response = await fetch(
+      '/api/track-order?id=' + encodeURIComponent(id),
+      {cache:'no-store'}
+    );
+
+    const data = await response.json();
+
+    if(!response.ok) {
+      throw new Error(data.error || 'Unable to find your order.');
+    }
+
+    document.getElementById('resultId').textContent = data.orderId;
+    document.getElementById('currentStatus').textContent = data.status;
+
+    showProgress(data.status);
+
+    document.getElementById('orderDate').textContent =
+      data.createdAt
+        ? 'Order date: ' + new Date(data.createdAt).toLocaleDateString('en-IN')
+        : '';
+
+    message.textContent = '';
+    result.style.display = 'block';
+
+  } catch(error) {
+    message.style.color = '#c00020';
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Track Order';
+  }
+});
+</script>
+</body>
+</html>
