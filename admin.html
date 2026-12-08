@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hoshi Studio — Dashboard</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#fafafa;color:#161616;font:14px Arial,sans-serif}
@@ -29,10 +28,19 @@ th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #eee}
 th{font-size:11px;color:#777;text-transform:uppercase}
 .thumb{width:42px;height:42px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:9px}
 .status{background:#ddf0d8;padding:5px 7px;border-radius:4px;font-size:11px}
-.order{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:15px 0;border-top:1px solid #eee}
-.order p{margin:5px 0 0;color:#777;font-size:12px}
+.order{padding:18px 0;border-top:1px solid #eee}
+.order-top{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}
+.order p{margin:5px 0;color:#777;font-size:12px}
 .order-right{text-align:right;min-width:180px}
 .status-select{margin-top:8px;padding:8px;border:1px solid #ddd;border-radius:7px;background:white;font:13px Arial;max-width:180px;width:100%}
+.customer-box,.items-box{background:#fafafa;border:1px solid #eee;border-radius:9px;padding:14px;margin-top:13px}
+.customer-box h3,.items-box h3{margin:0 0 10px;font-size:14px}
+.customer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.detail{font-size:13px;overflow-wrap:anywhere}
+.detail span{display:block;color:#777;font-size:11px;margin-bottom:4px}
+.address{grid-column:1/-1}
+.item-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #eee;font-size:13px}
+.item-row:first-of-type{border-top:0}
 #orderMessage{font-size:12px;color:#26732a;margin-top:10px}
 dialog{border:0;border-radius:14px;width:min(500px,calc(100% - 30px));padding:28px;box-shadow:0 15px 50px #0004}
 dialog::backdrop{background:#0008}
@@ -51,13 +59,14 @@ h1{font-size:32px}
 .stats{grid-template-columns:1fr}
 .panel{padding:15px;overflow:auto}
 table{min-width:600px}
-.order{align-items:flex-start;flex-direction:column}
+.order-top{align-items:flex-start;flex-direction:column}
 .order-right{text-align:left;width:100%}
 .status-select{max-width:100%}
+.customer-grid{grid-template-columns:1fr}
+.address{grid-column:auto}
 }
 </style>
 </head>
-
 <body>
 <header>
 <strong>Hoshi <span style="color:#e60018">Studio</span></strong>
@@ -69,7 +78,6 @@ table{min-width:600px}
 
 <main>
 <h1>Studio dashboard</h1>
-
 <section class="stats" id="stats"></section>
 
 <section class="panel">
@@ -77,17 +85,8 @@ table{min-width:600px}
 <h2>Products</h2>
 <button id="add">+ Add product</button>
 </div>
-
 <table>
-<thead>
-<tr>
-<th>Product</th>
-<th>Category</th>
-<th>Price</th>
-<th>Visible</th>
-<th></th>
-</tr>
-</thead>
+<thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Visible</th><th></th></tr></thead>
 <tbody id="products"></tbody>
 </table>
 </section>
@@ -101,40 +100,20 @@ table{min-width:600px}
 
 <dialog id="dialog">
 <h2 id="formTitle">Add product</h2>
-
 <form id="form">
 <input type="hidden" name="id">
-
-<label>Name</label>
-<input name="name" required>
-
-<label>Category</label>
-<input name="category" required placeholder="Jewellery">
-
-<label>Price (₹)</label>
-<input name="price" type="number" min="0" required>
-
+<label>Name</label><input name="name" required>
+<label>Category</label><input name="category" required placeholder="Jewellery">
+<label>Price (₹)</label><input name="price" type="number" min="0" required>
 <label>Upload image from computer</label>
 <input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp">
 <div class="upload-help">JPG, PNG or WebP · Maximum 5 MB</div>
-
 <img id="imagePreview" class="image-preview" alt="Image preview">
 <div id="uploadStatus"></div>
-
-<label>Or enter Image URL</label>
-<input name="image" type="url" placeholder="https://example.com/image.jpg">
-
-<label>Description</label>
-<textarea name="description" required></textarea>
-
-<label>Badge</label>
-<input name="badge" value="NEW">
-
-<label class="checkbox">
-<input type="checkbox" name="active" checked>
-Show in storefront
-</label>
-
+<label>Or enter Image URL</label><input name="image" type="url" placeholder="https://example.com/image.jpg">
+<label>Description</label><textarea name="description" required></textarea>
+<label>Badge</label><input name="badge" value="NEW">
+<label class="checkbox"><input type="checkbox" name="active" checked>Show in storefront</label>
 <div class="actions">
 <button type="button" class="light" style="border:1px solid #ddd" id="cancel">Cancel</button>
 <button type="submit" id="saveButton">Save product</button>
@@ -144,82 +123,81 @@ Show in storefront
 
 <script>
 const $ = s => document.querySelector(s);
-
 let products = [];
 let selectedFile = null;
 let previewUrl = null;
 
-const allowedStatuses = [
-  'Pending',
-  'Processing',
-  'Shipped',
-  'Delivered',
-  'Cancelled'
-];
-
-const money = n =>
-  '₹' + new Intl.NumberFormat('en-IN').format(Number(n) || 0);
+const allowedStatuses = ['Pending','Processing','Shipped','Delivered','Cancelled'];
+const money = n => '₹' + new Intl.NumberFormat('en-IN').format(Number(n)||0);
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   })[char]);
 }
 
 async function api(u,o) {
   const r = await fetch(u,o);
-
   if(r.status === 401) {
     location = '/login.html';
     return null;
   }
-
   const data = await r.json();
+  if(!r.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
 
-  if(!r.ok) {
-    throw new Error(data.error || 'Something went wrong.');
+function renderCustomer(c={}) {
+  const address = [c.address,c.city,c.pinCode ? 'PIN: '+c.pinCode : '']
+    .filter(Boolean).join(', ');
+
+  return `
+    <div class="customer-box">
+      <h3>Customer Details</h3>
+      <div class="customer-grid">
+        <div class="detail"><span>Customer Name</span><b>${escapeHtml(c.name || 'Not provided')}</b></div>
+        <div class="detail"><span>Phone Number</span>${escapeHtml(c.phone || 'Not provided')}</div>
+        <div class="detail"><span>Email Address</span>${escapeHtml(c.email || 'Not provided')}</div>
+        <div class="detail address"><span>Delivery Address</span>${escapeHtml(address || 'Not provided')}</div>
+      </div>
+    </div>`;
+}
+
+function renderItems(items) {
+  if(!Array.isArray(items) || !items.length) {
+    return '<div class="items-box"><h3>Ordered Products</h3><p>No item details available.</p></div>';
   }
 
-  return data;
+  return `
+    <div class="items-box">
+      <h3>Ordered Products</h3>
+      ${items.map(item => `
+        <div class="item-row">
+          <span>${escapeHtml(item.name || 'Product')} × ${Number(item.quantity)||1}</span>
+          <b>${money((Number(item.price)||0)*(Number(item.quantity)||1))}</b>
+        </div>
+      `).join('')}
+    </div>`;
 }
 
 async function load() {
   try {
     products = await api('/api/admin/products');
     const orders = await api('/api/admin/orders');
-
     if(!products || !orders) return;
 
     $('#stats').innerHTML = `
-      <div class="stat">
-        <span>Products</span>
-        <strong>${products.length}</strong>
-      </div>
-      <div class="stat">
-        <span>Orders</span>
-        <strong>${orders.length}</strong>
-      </div>
-      <div class="stat">
-        <span>Order value</span>
-        <strong>${money(orders.reduce((t,o)=>t+(Number(o.total)||0),0))}</strong>
-      </div>
+      <div class="stat"><span>Products</span><strong>${products.length}</strong></div>
+      <div class="stat"><span>Orders</span><strong>${orders.length}</strong></div>
+      <div class="stat"><span>Order value</span><strong>${money(orders.reduce((t,o)=>t+(Number(o.total)||0),0))}</strong></div>
     `;
 
     $('#products').innerHTML = products.map((p,i) => `
       <tr>
-        <td>
-          ${p.image ? `<img class="thumb" src="${escapeHtml(p.image)}" alt="">` : ''}
-          <b>${escapeHtml(p.name)}</b>
-        </td>
+        <td>${p.image ? `<img class="thumb" src="${escapeHtml(p.image)}" alt="">` : ''}<b>${escapeHtml(p.name)}</b></td>
         <td>${escapeHtml(p.category)}</td>
         <td>${money(p.price)}</td>
-        <td>
-          <span class="status">${p.active?'Live':'Hidden'}</span>
-        </td>
+        <td><span class="status">${p.active?'Live':'Hidden'}</span></td>
         <td>
           <button class="light edit-product" data-index="${i}" style="color:#111;border:1px solid #ddd">Edit</button>
           <button class="danger delete-product" data-index="${i}">Delete</button>
@@ -227,54 +205,48 @@ async function load() {
       </tr>
     `).join('');
 
-    $('#orders').innerHTML = orders.length
-      ? orders.map(o => {
-          const currentStatus = allowedStatuses.includes(o.status)
-            ? o.status
-            : 'Pending';
+    $('#orders').innerHTML = orders.length ? orders.map(o => {
+      const currentStatus = allowedStatuses.includes(o.status) ? o.status : 'Pending';
+      const safeId = escapeHtml(o.id);
 
-          return `
-            <div class="order">
-              <div>
-                <b>${escapeHtml(o.id)}</b>
-                <p>${escapeHtml(o.customer?.name || 'Customer')} · ${o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : ''}</p>
-              </div>
-              <div class="order-right">
-                <b>${money(o.total)}</b>
-                <p>${escapeHtml(o.paymentMethod || 'Not specified')}</p>
-                <label for="status-${escapeHtml(o.id)}">Order Status</label>
-                <select class="status-select order-status"
-                  id="status-${escapeHtml(o.id)}"
-                  data-id="${escapeHtml(o.id)}">
-                  ${allowedStatuses.map(s => `
-                    <option value="${s}" ${s===currentStatus?'selected':''}>${s}</option>
-                  `).join('')}
-                </select>
-              </div>
+      return `
+        <div class="order">
+          <div class="order-top">
+            <div>
+              <b>Order ID: ${safeId}</b>
+              <p>Order Date: ${o.createdAt ? escapeHtml(new Date(o.createdAt).toLocaleString('en-IN')) : 'Not available'}</p>
             </div>
-          `;
-        }).join('')
-      : '<p style="color:#777">Orders from your store will appear here.</p>';
+            <div class="order-right">
+              <b>${money(o.total)}</b>
+              <p>Payment: ${escapeHtml(o.paymentMethod || 'Not specified')}</p>
+              <label for="status-${safeId}">Order Status</label>
+              <select class="status-select order-status" id="status-${safeId}" data-id="${safeId}">
+                ${allowedStatuses.map(s => `<option value="${s}" ${s===currentStatus?'selected':''}>${s}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${renderCustomer(o.customer || {})}
+          ${renderItems(o.items)}
+          <p><b>Total Amount: ${money(o.total)}</b></p>
+        </div>`;
+    }).join('') : '<p style="color:#777">Orders from your store will appear here.</p>';
 
   } catch(error) {
     alert(error.message);
   }
 }
 
-async function updateOrderStatus(id, status, select) {
+async function updateOrderStatus(id,status,select) {
   select.disabled = true;
   $('#orderMessage').textContent = 'Updating order status...';
-
   try {
     await api('/api/admin/orders/' + encodeURIComponent(id) + '/status', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({status})
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({status})
     });
-
     $('#orderMessage').textContent = 'Order status updated successfully!';
     await load();
-
   } catch(error) {
     alert(error.message);
     await load();
@@ -283,13 +255,9 @@ async function updateOrderStatus(id, status, select) {
   }
 }
 
-$('#orders').addEventListener('change', e => {
+$('#orders').addEventListener('change',e => {
   if(!e.target.classList.contains('order-status')) return;
-
-  const id = e.target.dataset.id;
-  const status = e.target.value;
-
-  updateOrderStatus(id, status, e.target);
+  updateOrderStatus(e.target.dataset.id,e.target.value,e.target);
 });
 
 function clearPreview() {
@@ -297,7 +265,6 @@ function clearPreview() {
     URL.revokeObjectURL(previewUrl);
     previewUrl = null;
   }
-
   $('#imagePreview').removeAttribute('src');
   $('#imagePreview').style.display = 'none';
   $('#uploadStatus').textContent = '';
@@ -311,65 +278,46 @@ function resetImageSelection() {
 
 function openForm(p) {
   const f = $('#form');
-
   f.reset();
   resetImageSelection();
-
   $('#dialog').showModal();
 
   if(p) {
     $('#formTitle').textContent = 'Edit product';
-
     for(const [k,v] of Object.entries(p)) {
       if(f.elements[k]) {
-        if(f.elements[k].type === 'checkbox') {
-          f.elements[k].checked = v;
-        } else {
-          f.elements[k].value = v;
-        }
+        if(f.elements[k].type === 'checkbox') f.elements[k].checked = v;
+        else f.elements[k].value = v;
       }
     }
-
     if(p.image) {
       $('#imagePreview').src = p.image;
       $('#imagePreview').style.display = 'block';
     }
-
   } else {
     $('#formTitle').textContent = 'Add product';
     f.active.checked = true;
   }
 }
 
-$('#imageFile').addEventListener('change', () => {
+$('#imageFile').addEventListener('change',() => {
   const file = $('#imageFile').files[0];
-
   selectedFile = null;
   clearPreview();
-
   if(!file) return;
 
-  const allowed = [
-    'image/jpeg',
-    'image/png',
-    'image/webp'
-  ];
-
-  if(!allowed.includes(file.type)) {
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)) {
     alert('Please select a JPG, PNG or WebP image.');
     $('#imageFile').value = '';
     return;
   }
-
-  if(file.size > 5 * 1024 * 1024) {
+  if(file.size > 5*1024*1024) {
     alert('Image must be smaller than 5 MB.');
     $('#imageFile').value = '';
     return;
   }
-
   selectedFile = file;
   previewUrl = URL.createObjectURL(file);
-
   $('#imagePreview').src = previewUrl;
   $('#imagePreview').style.display = 'block';
   $('#uploadStatus').textContent = 'Image selected. It will upload when you save the product.';
@@ -377,27 +325,19 @@ $('#imageFile').addEventListener('change', () => {
 
 async function uploadImage(file) {
   const formData = new FormData();
-  formData.append('image', file);
-
-  const result = await api('/api/admin/upload-image', {
-    method: 'POST',
-    body: formData
+  formData.append('image',file);
+  const result = await api('/api/admin/upload-image',{
+    method:'POST',
+    body:formData
   });
-
-  if(!result || !result.url) {
-    throw new Error('Image upload failed.');
-  }
-
+  if(!result || !result.url) throw new Error('Image upload failed.');
   return result.url;
 }
 
 $('#add').onclick = () => openForm();
+$('#cancel').onclick = () => $('#dialog').close();
 
-$('#cancel').onclick = () => {
-  $('#dialog').close();
-};
-
-$('#products').addEventListener('click', async e => {
+$('#products').addEventListener('click',async e => {
   const editButton = e.target.closest('.edit-product');
   const deleteButton = e.target.closest('.delete-product');
 
@@ -409,13 +349,9 @@ $('#products').addEventListener('click', async e => {
   if(deleteButton) {
     const p = products[Number(deleteButton.dataset.index)];
     if(!p) return;
-
     if(confirm('Delete this product?')) {
       try {
-        await api('/api/admin/products/' + encodeURIComponent(p.id), {
-          method: 'DELETE'
-        });
-
+        await api('/api/admin/products/' + encodeURIComponent(p.id),{method:'DELETE'});
         await load();
       } catch(error) {
         alert(error.message);
@@ -426,15 +362,12 @@ $('#products').addEventListener('click', async e => {
 
 $('#form').onsubmit = async e => {
   e.preventDefault();
-
   const f = e.target;
   const saveButton = $('#saveButton');
-
   saveButton.disabled = true;
 
   try {
     const b = Object.fromEntries(new FormData(f));
-
     b.active = f.active.checked;
     b.price = Number(b.price);
 
@@ -443,21 +376,17 @@ $('#form').onsubmit = async e => {
       b.image = await uploadImage(selectedFile);
       $('#uploadStatus').textContent = 'Image uploaded successfully!';
     }
+    if(!b.image) throw new Error('Please upload an image or enter an Image URL.');
 
-    if(!b.image) {
-      throw new Error('Please upload an image or enter an Image URL.');
-    }
-
-    await api('/api/admin/products', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify(b)
+    await api('/api/admin/products',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(b)
     });
 
     $('#dialog').close();
     resetImageSelection();
     await load();
-
   } catch(error) {
     alert(error.message);
   } finally {
@@ -466,12 +395,11 @@ $('#form').onsubmit = async e => {
 };
 
 $('#logout').onclick = async () => {
-  await fetch('/api/admin/logout', {method:'POST'});
+  await fetch('/api/admin/logout',{method:'POST'});
   location = '/';
 };
 
-$('#dialog').addEventListener('close', resetImageSelection);
-
+$('#dialog').addEventListener('close',resetImageSelection);
 load();
 </script>
 </body>
