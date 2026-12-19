@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -41,6 +40,15 @@ th{font-size:11px;color:#777;text-transform:uppercase}
 .address{grid-column:1/-1}
 .item-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #eee;font-size:13px}
 .item-row:first-of-type{border-top:0}
+.payment-box{background:#fff8e8;border:1px solid #f1e2bd;border-radius:9px;padding:13px;margin-top:13px}
+.payment-box h3{margin:0 0 10px;font-size:14px}
+.payment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.payment-detail{font-size:13px;overflow-wrap:anywhere}
+.payment-detail span{display:block;color:#777;font-size:11px;margin-bottom:5px}
+.payment-badge{display:inline-block;padding:5px 9px;border-radius:5px;font-size:11px;font-weight:700;background:#eee;color:#444}
+.payment-paid{background:#ddf0d8;color:#216b27}
+.payment-created{background:#fff0c2;color:#805900}
+.payment-other{background:#eee;color:#444}
 #orderMessage{font-size:12px;color:#26732a;margin-top:10px}
 dialog{border:0;border-radius:14px;width:min(500px,calc(100% - 30px));padding:28px;box-shadow:0 15px 50px #0004}
 dialog::backdrop{background:#0008}
@@ -62,7 +70,7 @@ table{min-width:600px}
 .order-top{align-items:flex-start;flex-direction:column}
 .order-right{text-align:left;width:100%}
 .status-select{max-width:100%}
-.customer-grid{grid-template-columns:1fr}
+.customer-grid,.payment-grid{grid-template-columns:1fr}
 .address{grid-column:auto}
 }
 </style>
@@ -136,6 +144,16 @@ function escapeHtml(value) {
   })[char]);
 }
 
+function paymentBadge(status) {
+  const value = String(status || 'Not available');
+  let css = 'payment-other';
+
+  if(value === 'Paid') css = 'payment-paid';
+  else if(value === 'Created') css = 'payment-created';
+
+  return `<span class="payment-badge ${css}">${escapeHtml(value)}</span>`;
+}
+
 async function api(u,o) {
   const r = await fetch(u,o);
   if(r.status === 401) {
@@ -159,6 +177,35 @@ function renderCustomer(c={}) {
         <div class="detail"><span>Phone Number</span>${escapeHtml(c.phone || 'Not provided')}</div>
         <div class="detail"><span>Email Address</span>${escapeHtml(c.email || 'Not provided')}</div>
         <div class="detail address"><span>Delivery Address</span>${escapeHtml(address || 'Not provided')}</div>
+      </div>
+    </div>`;
+}
+
+function renderPayment(o={}) {
+  const paymentStatus = o.paymentStatus || 'Not available';
+  const paymentId = o.razorpayPaymentId || 'Not available';
+  const razorpayOrderId = o.razorpayOrderId || 'Not available';
+
+  return `
+    <div class="payment-box">
+      <h3>Payment Details</h3>
+      <div class="payment-grid">
+        <div class="payment-detail">
+          <span>Payment Status</span>
+          ${paymentBadge(paymentStatus)}
+        </div>
+        <div class="payment-detail">
+          <span>Payment Method</span>
+          <b>${escapeHtml(o.paymentMethod || 'Not specified')}</b>
+        </div>
+        <div class="payment-detail">
+          <span>Razorpay Payment ID</span>
+          ${escapeHtml(paymentId)}
+        </div>
+        <div class="payment-detail">
+          <span>Razorpay Order ID</span>
+          ${escapeHtml(razorpayOrderId)}
+        </div>
       </div>
     </div>`;
 }
@@ -218,13 +265,13 @@ async function load() {
             </div>
             <div class="order-right">
               <b>${money(o.total)}</b>
-              <p>Payment: ${escapeHtml(o.paymentMethod || 'Not specified')}</p>
               <label for="status-${safeId}">Order Status</label>
               <select class="status-select order-status" id="status-${safeId}" data-id="${safeId}">
                 ${allowedStatuses.map(s => `<option value="${s}" ${s===currentStatus?'selected':''}>${s}</option>`).join('')}
               </select>
             </div>
           </div>
+          ${renderPayment(o)}
           ${renderCustomer(o.customer || {})}
           ${renderItems(o.items)}
           <p><b>Total Amount: ${money(o.total)}</b></p>
