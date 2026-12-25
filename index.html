@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,6 +24,7 @@ header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.96);backd
 .icon-btn{border:0;background:#f6f6f6;width:42px;height:42px;border-radius:50%;cursor:pointer;font-size:18px;position:relative}
 .cart-count{position:absolute;right:-3px;top:-3px;background:#e60018;color:white;font-size:10px;min-width:18px;height:18px;border-radius:20px;display:flex;align-items:center;justify-content:center}
 .menu-btn{display:none}
+
 .hero{min-height:650px;background:radial-gradient(circle at 80% 30%,rgba(230,0,24,.15),transparent 35%),linear-gradient(120deg,#fff 0%,#fafafa 50%,#fff1f2 100%);display:flex;align-items:center}
 .hero-inner{max-width:1250px;width:100%;margin:auto;padding:70px 22px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:50px}
 .hero-text small{display:inline-block;padding:9px 16px;background:#ffe6e9;color:#d90018;border-radius:30px;font-weight:700;margin-bottom:22px;font-size:12px;text-transform:uppercase;letter-spacing:1px}
@@ -39,6 +41,7 @@ header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.96);backd
 .hero-card{width:min(450px,90%);aspect-ratio:1/1;background:#111;border-radius:35px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.2);position:relative}
 .hero-card img{width:100%;height:100%;object-fit:cover}
 .hero-card:after{content:"HOSHI STUDIO";position:absolute;bottom:25px;left:25px;color:white;font-size:13px;letter-spacing:4px;font-weight:700}
+
 .features{border-bottom:1px solid #eee;border-top:1px solid #eee}
 .features-inner{max-width:1200px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .feature{padding:27px 18px;display:flex;gap:12px;align-items:center;justify-content:center;border-right:1px solid #eee}
@@ -46,18 +49,51 @@ header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.96);backd
 .feature-icon{font-size:25px}
 .feature strong{display:block;font-size:13px;margin-bottom:4px}
 .feature span{color:#777;font-size:11px}
+
 .section{max-width:1250px;margin:auto;padding:85px 22px}
 .section-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:35px}
 .section-head h2{font-size:36px;letter-spacing:-1px}
 .section-head p{color:#777;margin-top:8px;font-size:14px}
-.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
-.category{min-height:280px;border-radius:22px;overflow:hidden;position:relative;cursor:pointer;background:#111}
-.category:first-child{background:linear-gradient(135deg,#240006,#e60018)}
-.category:last-child{background:linear-gradient(135deg,#111,#444)}
-.category-content{position:absolute;left:30px;bottom:28px;color:white}
-.category-content small{opacity:.75}
-.category-content h3{font-size:32px;margin:6px 0 13px}
-.category-content button{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:white;padding:9px 15px;border-radius:7px;cursor:pointer}
+
+/* CATEGORY SECTION */
+.categories{
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:18px;
+}
+.category-card{
+    border:0;
+    background:transparent;
+    cursor:pointer;
+    text-align:center;
+    min-width:0;
+}
+.category-circle{
+    width:100%;
+    max-width:150px;
+    aspect-ratio:1/1;
+    margin:0 auto 12px;
+    border-radius:50%;
+    overflow:hidden;
+    background:#f5f1eb;
+    border:1px solid #eee8df;
+    transition:.25s;
+}
+.category-circle img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    transition:.3s;
+}
+.category-card:hover .category-circle{
+    transform:translateY(-4px);
+    box-shadow:0 10px 25px rgba(0,0,0,.08);
+}
+.category-card:hover .category-circle img{transform:scale(1.06)}
+.category-card h3{font-size:14px;font-weight:700;color:#222}
+
+/* SHOP */
 .shop-section{background:#fafafa}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
 .filter-btn{border:1px solid #ddd;background:white;padding:10px 17px;border-radius:30px;cursor:pointer;font-size:13px}
@@ -78,6 +114,8 @@ header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.96);backd
 .price{font-size:17px;font-weight:800}
 .add-btn{border:none;background:#111;color:white;padding:9px 12px;border-radius:7px;cursor:pointer;font-size:11px;font-weight:700}
 .add-btn:hover{background:#e60018}
+
+/* ABOUT */
 .about{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
 .about-box{background:#111;color:white;border-radius:25px;padding:50px;min-height:370px;display:flex;flex-direction:column;justify-content:center}
 .about-box .cat{font-size:70px;margin-bottom:15px}
@@ -85,6 +123,8 @@ header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.96);backd
 .about-text p{color:#666;line-height:1.8;margin-bottom:18px}
 .about-list{list-style:none}
 .about-list li{padding:8px 0;font-size:14px}
+
+/* NEWSLETTER AND FOOTER */
 .newsletter{background:#e60018;color:white;padding:65px 22px}
 .newsletter-inner{max-width:900px;margin:auto;text-align:center}
 .newsletter h2{font-size:38px;margin-bottom:12px}
@@ -103,6 +143,8 @@ footer li{margin:10px 0}
 footer a{color:#999;text-decoration:none;font-size:13px}
 footer a:hover{color:white}
 .copyright{max-width:1200px;margin:40px auto 0;border-top:1px solid #292929;padding-top:20px;color:#666;font-size:11px}
+
+/* CART */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1999;display:none}
 .overlay.show{display:block}
 .cart-panel{position:fixed;right:-450px;top:0;width:min(420px,100%);height:100vh;background:white;z-index:2000;transition:.3s;display:flex;flex-direction:column}
@@ -121,6 +163,8 @@ footer a:hover{color:white}
 .cart-footer{border-top:1px solid #eee;padding:20px}
 .total-row{display:flex;justify-content:space-between;font-weight:800;margin-bottom:15px}
 .full-btn{width:100%}
+
+/* MODALS */
 .modal{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px}
 .modal.show{display:flex}
 .modal-box{width:min(850px,100%);max-height:90vh;overflow:auto;background:white;border-radius:20px;position:relative}
@@ -160,6 +204,8 @@ footer a:hover{color:white}
 .order-success-actions .btn{width:100%}
 .order-copy-btn{border:1px solid #ddd;background:#fff;color:#222;padding:13px 18px;border-radius:9px;cursor:pointer;font-weight:700}
 button:disabled{opacity:.6;cursor:not-allowed}
+
+/* TABLET */
 @media(max-width:900px){
 .nav-links{display:none;position:absolute;top:78px;left:0;width:100%;background:white;flex-direction:column;padding:20px 25px;border-bottom:1px solid #eee}
 .nav-links.show{display:flex}
@@ -173,36 +219,36 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .about{grid-template-columns:1fr}
 .footer-grid{grid-template-columns:1fr 1fr}
 }
+
+/* MOBILE */
 @media(max-width:600px){
-.navbar{
-height:68px;
-padding:0 12px;
-}
+.navbar{height:68px;padding:0 12px}
 .logo{width:40px;height:40px}
 .brand{font-size:17px}
-
-.nav-actions{
-gap:7px;
-}
-
-.nav-actions .search-button{
-display:block;
-width:38px;
-height:38px;
-font-size:16px;
-}
-
-.nav-actions .icon-btn{
-width:38px;
-height:38px;
-}
+.nav-actions{gap:7px}
+.nav-actions .search-button{display:block;width:38px;height:38px;font-size:16px}
+.nav-actions .icon-btn{width:38px;height:38px}
+.nav-links{top:68px}
 .hero{min-height:auto}
 .hero-inner{padding:60px 20px}
 .hero h1{font-size:50px;letter-spacing:-3px}
 .hero-card{width:85%}
 .features-inner{grid-template-columns:1fr 1fr}
 .feature{padding:18px 10px;justify-content:flex-start}
-.categories{grid-template-columns:1fr}
+
+/* MOBILE CATEGORY HORIZONTAL ROW */
+.categories{
+    display:flex;
+    overflow-x:auto;
+    gap:14px;
+    padding:5px 2px 15px;
+    scrollbar-width:none;
+}
+.categories::-webkit-scrollbar{display:none}
+.category-card{flex:0 0 92px}
+.category-circle{width:88px}
+.category-card h3{font-size:12px}
+
 .products{grid-template-columns:1fr 1fr;gap:12px}
 .product-image{height:190px}
 .product-info{padding:12px}
@@ -223,6 +269,7 @@ height:38px;
 
 <body>
 
+<!-- HEADER -->
 <header>
 <nav class="navbar">
 <a href="#" class="logo-box">
@@ -247,6 +294,7 @@ height:38px;
 </nav>
 </header>
 
+<!-- SEARCH -->
 <div class="search-box" id="searchBox">
 <div class="search-inner">
 <input type="text" id="searchInput" placeholder="Search jewellery, artifacts..." oninput="searchProducts()">
@@ -254,6 +302,7 @@ height:38px;
 </div>
 </div>
 
+<!-- HERO -->
 <section class="hero" id="home">
 <div class="hero-inner">
 <div class="hero-text">
@@ -271,6 +320,7 @@ height:38px;
 </div>
 </section>
 
+<!-- FEATURES -->
 <section class="features">
 <div class="features-inner">
 <div class="feature"><div class="feature-icon">✨</div><div><strong>Unique Designs</strong><span>Made with creativity</span></div></div>
@@ -280,40 +330,105 @@ height:38px;
 </div>
 </section>
 
+<!-- SIX CATEGORIES -->
 <section class="section" id="categories">
-<div class="section-head"><div><h2>Shop by Category</h2><p>Find something that feels uniquely yours.</p></div></div>
+<div class="section-head">
+<div>
+<h2>Shop by Category</h2>
+<p>Find something that feels uniquely yours.</p>
+</div>
+</div>
+
 <div class="categories">
-<div class="category" onclick="filterCategory('Jewellery')"><div class="category-content"><small>01 — COLLECTION</small><h3>Jewellery</h3><button>Explore Jewellery →</button></div></div>
-<div class="category" onclick="filterCategory('Artifacts')"><div class="category-content"><small>02 — COLLECTION</small><h3>Artifacts</h3><button>Explore Artifacts →</button></div></div>
+
+<button class="category-card" type="button" onclick="filterCategory('Fridge magnet')">
+<div class="category-circle">
+<img src="hoshi-category-icons/fridge-magnet.png" alt="Fridge magnet">
+</div>
+<h3>Fridge Magnet</h3>
+</button>
+
+<button class="category-card" type="button" onclick="filterCategory('Phone charm')">
+<div class="category-circle">
+<img src="hoshi-category-icons/phone-charm.png" alt="Phone charm">
+</div>
+<h3>Phone Charm</h3>
+</button>
+
+<button class="category-card" type="button" onclick="filterCategory('Neck piece')">
+<div class="category-circle">
+<img src="hoshi-category-icons/neck-piece.png" alt="Neck piece">
+</div>
+<h3>Neck Piece</h3>
+</button>
+
+<button class="category-card" type="button" onclick="filterCategory('Earrings')">
+<div class="category-circle">
+<img src="hoshi-category-icons/earrings.png" alt="Earrings">
+</div>
+<h3>Earrings</h3>
+</button>
+
+<button class="category-card" type="button" onclick="filterCategory('Keychains')">
+<div class="category-circle">
+<img src="hoshi-category-icons/keychains.png" alt="Keychains">
+</div>
+<h3>Keychains</h3>
+</button>
+
+<button class="category-card" type="button" onclick="filterCategory('Hairclips')">
+<div class="category-circle">
+<img src="hoshi-category-icons/hairclips.png" alt="Hairclips">
+</div>
+<h3>Hairclips</h3>
+</button>
+
 </div>
 </section>
 
+<!-- SHOP -->
 <section class="shop-section" id="shop">
 <div class="section">
-<div class="section-head"><div><h2>Our Collection</h2><p>Handpicked pieces from Hoshi Studio.</p></div></div>
+<div class="section-head">
+<div>
+<h2>Our Collection</h2>
+<p>Handpicked pieces from Hoshi Studio.</p>
+</div>
+</div>
+
 <div class="filters">
 <button class="filter-btn active" onclick="filterCategory('All',this)">All</button>
 <button class="filter-btn" onclick="filterCategory('Jewellery',this)">Jewellery</button>
 <button class="filter-btn" onclick="filterCategory('Artifacts',this)">Artifacts</button>
 </div>
+
 <div class="products" id="products"></div>
 </div>
 </section>
 
+<!-- ABOUT -->
 <section class="section" id="about">
 <div class="about">
-<div class="about-box"><div class="cat">🐱</div><h3>Hoshi Studio</h3><p>Small details. Big feelings.</p></div>
+<div class="about-box">
+<div class="cat">🐱</div>
+<h3>Hoshi Studio</h3>
+<p>Small details. Big feelings.</p>
+</div>
 <div class="about-text">
 <h2>Made for people who love beautiful things.</h2>
 <p>Hoshi Studio brings together jewellery and artifacts that are playful, artistic and made to stand out.</p>
 <p>We believe the things around you should reflect your personality. That's why every collection is designed to feel special.</p>
 <ul class="about-list">
-<li>✓ Carefully selected designs</li><li>✓ Quality-focused products</li><li>✓ Secure packaging</li><li>✓ Customer-first experience</li>
+<li>✓ Carefully selected designs</li>
+<li>✓ Quality-focused products</li>
+<li>✓ Secure packaging</li>
+<li>✓ Customer-first experience</li>
 </ul>
 </div>
 </div>
 </section>
 
+<!-- NEWSLETTER -->
 <section class="newsletter">
 <div class="newsletter-inner">
 <h2>Stay in the Hoshi world ✨</h2>
@@ -325,25 +440,45 @@ height:38px;
 </div>
 </section>
 
+<!-- FOOTER -->
 <footer id="contact">
 <div class="footer-grid">
 <div>
 <div class="footer-logo"><img src="logo.png" alt="Hoshi Studio"><h3>Hoshi Studio</h3></div>
 <p>Jewellery, artifacts and little things that make life more beautiful.</p>
 </div>
-<div><h4>Shop</h4><ul><li><a href="#shop">All Products</a></li><li><a href="#shop">Jewellery</a></li><li><a href="#shop">Artifacts</a></li></ul></div>
-<div><h4>Help</h4><ul>
-<li><a href="#">Shipping</a></li><li><a href="#">Returns</a></li><li><a href="#">Privacy Policy</a></li><li><a href="#">Terms</a></li><li><a href="/tracking.html">Track Order</a></li><li><a href="/login.html">Studio Login</a></li>
-</ul></div>
-<div><h4>Contact</h4><ul>
+<div>
+<h4>Shop</h4>
+<ul>
+<li><a href="#shop">All Products</a></li>
+<li><a href="#shop">Jewellery</a></li>
+<li><a href="#shop">Artifacts</a></li>
+</ul>
+</div>
+<div>
+<h4>Help</h4>
+<ul>
+<li><a href="#">Shipping</a></li>
+<li><a href="#">Returns</a></li>
+<li><a href="#">Privacy Policy</a></li>
+<li><a href="#">Terms</a></li>
+<li><a href="/tracking.html">Track Order</a></li>
+<li><a href="/login.html">Studio Login</a></li>
+</ul>
+</div>
+<div>
+<h4>Contact</h4>
+<ul>
 <li><a href="mailto:hello@hoshistudio.com">hello@hoshistudio.com</a></li>
 <li><a href="https://wa.me/919999999999" target="_blank" rel="noopener">WhatsApp</a></li>
 <li><a href="#">Instagram</a></li>
-</ul></div>
+</ul>
+</div>
 </div>
 <div class="copyright">© 2026 Hoshi Studio. All rights reserved.</div>
 </footer>
 
+<!-- CART -->
 <div class="overlay" id="overlay" onclick="closeCart()"></div>
 <div class="cart-panel" id="cartPanel">
 <div class="cart-header"><h3>Your Cart</h3><button class="close-btn" onclick="closeCart()">✕</button></div>
@@ -354,6 +489,7 @@ height:38px;
 </div>
 </div>
 
+<!-- PRODUCT MODAL -->
 <div class="modal" id="productModal">
 <div class="modal-box">
 <button class="close-btn modal-close" onclick="closeProductModal()">✕</button>
@@ -371,6 +507,7 @@ height:38px;
 </div>
 </div>
 
+<!-- CHECKOUT MODAL -->
 <div class="modal" id="checkoutModal">
 <div class="modal-box">
 <button class="close-btn modal-close" onclick="closeCheckout()">✕</button>
@@ -400,14 +537,19 @@ height:38px;
 </div>
 </div>
 
+<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
+<!-- ORDER SUCCESS -->
 <div class="order-success-modal" id="orderSuccessModal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
 <div class="order-success-box">
 <div class="order-success-icon">✓</div>
 <h2 id="orderSuccessTitle">Order Placed Successfully!</h2>
 <p>Thank you for shopping with Hoshi Studio. Please save your Order ID to track your order later.</p>
-<div class="order-id-card"><small>Your Order ID</small><div class="order-id-value" id="successOrderId">—</div></div>
+<div class="order-id-card">
+<small>Your Order ID</small>
+<div class="order-id-value" id="successOrderId">—</div>
+</div>
 <div class="order-success-actions">
 <button type="button" class="btn btn-primary" id="trackNewOrderButton">Track My Order</button>
 <button type="button" class="order-copy-btn" onclick="copyNewOrderId()">Copy Order ID</button>
@@ -416,12 +558,11 @@ height:38px;
 </div>
 </div>
 
-<!-- Razorpay Checkout Library -->
+<!-- RAZORPAY CHECKOUT LIBRARY -->
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
-/* ================= PRODUCTS ================= */
-
+/* PRODUCTS */
 const products = [];
 let cart = [];
 let activeCategory = "All";
@@ -429,9 +570,7 @@ let latestOrderId = "";
 let toastTimer;
 let orderSubmitting = false;
 
-
-/* ================= RENDER PRODUCTS ================= */
-
+/* RENDER PRODUCTS */
 function renderProducts(list = products) {
     const container = document.getElementById("products");
     container.innerHTML = "";
@@ -476,9 +615,7 @@ function renderProducts(list = products) {
     });
 }
 
-
-/* ================= FILTER ================= */
-
+/* CATEGORY FILTER */
 function filterCategory(category, button) {
     activeCategory = category;
 
@@ -491,15 +628,15 @@ function filterCategory(category, button) {
 
     const result = category === "All"
         ? products
-        : products.filter(p => p.category === category);
+        : products.filter(p =>
+            String(p.category || "").trim().toLowerCase() === category.trim().toLowerCase()
+        );
 
     renderProducts(result);
     document.getElementById("shop").scrollIntoView({behavior:"smooth"});
 }
 
-
-/* ================= SEARCH ================= */
-
+/* SEARCH */
 function openSearch() {
     document.getElementById("searchBox").classList.add("show");
     document.getElementById("searchInput").focus();
@@ -521,9 +658,7 @@ function searchProducts() {
     document.getElementById("shop").scrollIntoView({behavior:"smooth"});
 }
 
-
-/* ================= PRODUCT MODAL ================= */
-
+/* PRODUCT MODAL */
 function openProduct(id) {
     const product = products.find(p => String(p.id) === String(id));
     if (!product) return;
@@ -547,9 +682,7 @@ function closeProductModal() {
     document.getElementById("productModal").classList.remove("show");
 }
 
-
-/* ================= CART ================= */
-
+/* CART */
 function addToCart(id) {
     const product = products.find(p => String(p.id) === String(id));
     if (!product) return;
@@ -635,9 +768,7 @@ function closeCart() {
     document.getElementById("overlay").classList.remove("show");
 }
 
-
-/* ================= CHECKOUT ================= */
-
+/* CHECKOUT */
 function openCheckout() {
     if (!cart.length) {
         showToast("Your cart is empty");
@@ -652,9 +783,7 @@ function closeCheckout() {
     document.getElementById("checkoutModal").classList.remove("show");
 }
 
-
-/* ================= PLACE ORDER ================= */
-
+/* PLACE ORDER */
 async function placeOrder(event) {
     event.preventDefault();
 
@@ -693,9 +822,7 @@ async function placeOrder(event) {
     submitButton.textContent = "Please wait...";
 
     try {
-
         /* CASH ON DELIVERY */
-
         if (paymentMethod === "Cash on Delivery") {
             const response = await fetch("/api/orders", {
                 method:"POST",
@@ -721,8 +848,7 @@ async function placeOrder(event) {
             return;
         }
 
-        /* ONLINE PAYMENT - RAZORPAY TEST MODE */
-
+        /* ONLINE PAYMENT - TEST MODE */
         if (typeof Razorpay === "undefined") {
             throw new Error("Payment service could not load. Please refresh the page.");
         }
@@ -763,9 +889,7 @@ async function placeOrder(event) {
                 contact: customer.phone
             },
 
-            theme: {
-                color:"#e60018"
-            },
+            theme: {color:"#e60018"},
 
             handler: async function(paymentResult) {
                 try {
@@ -831,9 +955,7 @@ async function placeOrder(event) {
     }
 }
 
-
-/* ================= ORDER COMPLETION ================= */
-
+/* ORDER COMPLETION */
 function finishOrder(orderId, form) {
     cart = [];
     updateCart();
@@ -843,9 +965,7 @@ function finishOrder(orderId, form) {
     showOrderSuccess(orderId);
 }
 
-
-/* ================= ORDER SUCCESS ================= */
-
+/* ORDER SUCCESS */
 function showOrderSuccess(orderId) {
     latestOrderId = String(orderId);
     document.getElementById("successOrderId").textContent = latestOrderId;
@@ -872,9 +992,7 @@ async function copyNewOrderId() {
     }
 }
 
-
-/* ================= WISHLIST ================= */
-
+/* WISHLIST */
 function toggleWishlist(button) {
     if (button.textContent.trim() === "♡") {
         button.textContent = "♥";
@@ -885,25 +1003,19 @@ function toggleWishlist(button) {
     }
 }
 
-
-/* ================= MENU ================= */
-
+/* MENU */
 function toggleMenu() {
     document.getElementById("navLinks").classList.toggle("show");
 }
 
-
-/* ================= NEWSLETTER ================= */
-
+/* NEWSLETTER */
 function subscribeEmail(event) {
     event.preventDefault();
     event.target.reset();
     showToast("Thank you for joining Hoshi Studio!");
 }
 
-
-/* ================= TOAST ================= */
-
+/* TOAST */
 function showToast(message) {
     const toast = document.getElementById("toast");
     toast.textContent = message;
@@ -916,9 +1028,7 @@ function showToast(message) {
     }, 3000);
 }
 
-
-/* ================= LOAD PRODUCTS FROM SERVER ================= */
-
+/* LOAD PRODUCTS FROM SERVER */
 async function loadProductsFromStudio() {
     try {
         const response = await fetch("/api/products");
@@ -947,14 +1057,12 @@ async function loadProductsFromStudio() {
     }
 }
 
-
-/* ================= INIT ================= */
-
+/* INIT */
 renderProducts();
 updateCart();
 loadProductsFromStudio();
 
 </script>
-
 </body>
 </html>
+```
