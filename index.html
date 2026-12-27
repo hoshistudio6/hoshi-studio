@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -341,21 +341,21 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 <div class="categories">
 
-<button class="category-card" type="button" onclick="filterCategory('Fridge magnet')">
+<button class="category-card" type="button" onclick="filterCategory('Fridge Magnet')">
 <div class="category-circle">
 <img src="hoshi-category-icons/fridge-magnet.png" alt="Fridge magnet">
 </div>
 <h3>Fridge Magnet</h3>
 </button>
 
-<button class="category-card" type="button" onclick="filterCategory('Phone charm')">
+<button class="category-card" type="button" onclick="filterCategory('Phone Charm')">
 <div class="category-circle">
 <img src="hoshi-category-icons/phone-charm.png" alt="Phone charm">
 </div>
 <h3>Phone Charm</h3>
 </button>
 
-<button class="category-card" type="button" onclick="filterCategory('Neck piece')">
+<button class="category-card" type="button" onclick="filterCategory('Neck Piece')">
 <div class="category-circle">
 <img src="hoshi-category-icons/neck-piece.png" alt="Neck piece">
 </div>
@@ -396,10 +396,15 @@ button:disabled{opacity:.6;cursor:not-allowed}
 </div>
 </div>
 
+<!-- UPDATED CATEGORY FILTERS -->
 <div class="filters">
 <button class="filter-btn active" onclick="filterCategory('All',this)">All</button>
-<button class="filter-btn" onclick="filterCategory('Jewellery',this)">Jewellery</button>
-<button class="filter-btn" onclick="filterCategory('Artifacts',this)">Artifacts</button>
+<button class="filter-btn" onclick="filterCategory('Fridge Magnet',this)">Fridge Magnet</button>
+<button class="filter-btn" onclick="filterCategory('Phone Charm',this)">Phone Charm</button>
+<button class="filter-btn" onclick="filterCategory('Neck Piece',this)">Neck Piece</button>
+<button class="filter-btn" onclick="filterCategory('Earrings',this)">Earrings</button>
+<button class="filter-btn" onclick="filterCategory('Keychains',this)">Keychains</button>
+<button class="filter-btn" onclick="filterCategory('Hairclips',this)">Hairclips</button>
 </div>
 
 <div class="products" id="products"></div>
@@ -450,9 +455,13 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <div>
 <h4>Shop</h4>
 <ul>
-<li><a href="#shop">All Products</a></li>
-<li><a href="#shop">Jewellery</a></li>
-<li><a href="#shop">Artifacts</a></li>
+<li><a href="#shop" onclick="filterCategory('All')">All Products</a></li>
+<li><a href="#shop" onclick="filterCategory('Fridge Magnet')">Fridge Magnet</a></li>
+<li><a href="#shop" onclick="filterCategory('Phone Charm')">Phone Charm</a></li>
+<li><a href="#shop" onclick="filterCategory('Neck Piece')">Neck Piece</a></li>
+<li><a href="#shop" onclick="filterCategory('Earrings')">Earrings</a></li>
+<li><a href="#shop" onclick="filterCategory('Keychains')">Keychains</a></li>
+<li><a href="#shop" onclick="filterCategory('Hairclips')">Hairclips</a></li>
 </ul>
 </div>
 <div>
@@ -622,7 +631,7 @@ function filterCategory(category, button) {
     document.querySelectorAll(".filter-btn").forEach(btn => {
         btn.classList.toggle(
             "active",
-            button ? btn === button : btn.textContent.trim() === category
+            button ? btn === button : btn.textContent.trim().toLowerCase() === category.trim().toLowerCase()
         );
     });
 
@@ -1065,4 +1074,3 @@ loadProductsFromStudio();
 </script>
 </body>
 </html>
-```
