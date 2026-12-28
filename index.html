@@ -117,8 +117,8 @@ header{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.96);backd
 
 /* ABOUT */
 .about{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
-.about-box{background:#111;color:white;border-radius:25px;padding:50px;min-height:370px;display:flex;flex-direction:column;justify-content:center}
-.about-box .cat{font-size:70px;margin-bottom:15px}
+.about-box{background:#111;color:white;border-radius:25px;padding:0;min-height:370px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.about-video{display:block;width:100%;height:370px;object-fit:cover;border-radius:25px;background:#111}
 .about-text h2{font-size:40px;margin-bottom:18px}
 .about-text p{color:#666;line-height:1.8;margin-bottom:18px}
 .about-list{list-style:none}
@@ -256,7 +256,8 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .add-btn{padding:7px 8px;font-size:9px}
 .section{padding:60px 16px}
 .section-head h2{font-size:28px}
-.about-box{padding:35px}
+.about-box{min-height:280px}
+.about-video{height:280px}
 .about-text h2{font-size:32px}
 .footer-grid{grid-template-columns:1fr}
 .product-detail{grid-template-columns:1fr}
@@ -415,9 +416,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <section class="section" id="about">
 <div class="about">
 <div class="about-box">
-<div class="cat">🐱</div>
-<h3>Hoshi Studio</h3>
-<p>Small details. Big feelings.</p>
+<video class="about-video" autoplay muted loop playsinline preload="metadata" aria-label="Hoshi Studio video advertisement">
+<source src="https://raw.githubusercontent.com/hoshistudio6/hoshi-studio/main/hoshi-ad.mp4" type="video/mp4">
+Your browser does not support the video tag.
+</video>
 </div>
 <div class="about-text">
 <h2>Made for people who love beautiful things.</h2>
