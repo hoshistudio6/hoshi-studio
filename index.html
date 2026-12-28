@@ -531,13 +531,13 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <div class="form-group"><label>City</label><input type="text" name="city" required></div>
 <div class="form-group"><label>PIN Code</label><input type="text" name="pinCode" required></div>
 <div class="form-group full">
-<label>Payment Method</label>
+<label>Online Payment Method</label>
 <select name="paymentMethod" required>
-<option value="">Select Payment</option>
-<option value="Cash on Delivery">Cash on Delivery</option>
+<option value="">Select Online Payment</option>
 <option value="UPI">UPI</option>
 <option value="Card / Net Banking">Card / Net Banking</option>
 </select>
+<small style="display:block;margin-top:7px;color:#666">Secure online payment powered by Razorpay. More payment options may appear at checkout.</small>
 </div>
 </div>
 <button class="btn btn-primary full-btn" type="submit">Place Order</button>
@@ -831,32 +831,6 @@ async function placeOrder(event) {
     submitButton.textContent = "Please wait...";
 
     try {
-        /* CASH ON DELIVERY */
-        if (paymentMethod === "Cash on Delivery") {
-            const response = await fetch("/api/orders", {
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body:JSON.stringify({
-                    customer,
-                    items,
-                    paymentMethod:"Cash on Delivery"
-                })
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || "Could not place your order");
-            }
-
-            if (!result.order || !result.order.id) {
-                throw new Error("Order ID was not returned by the server.");
-            }
-
-            finishOrder(result.order.id, form);
-            return;
-        }
-
         /* ONLINE PAYMENT - TEST MODE */
         if (typeof Razorpay === "undefined") {
             throw new Error("Payment service could not load. Please refresh the page.");
