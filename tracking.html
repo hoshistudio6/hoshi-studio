@@ -1,18 +1,21 @@
-
+```html
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Track Your Order — Hoshi Studio</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
   margin:0;
   font-family:Arial,sans-serif;
   background:#faf8f7;
   color:#171717;
 }
+
 header{
   background:#111;
   color:white;
@@ -21,28 +24,34 @@ header{
   justify-content:space-between;
   align-items:center;
 }
+
 .logo{font-size:23px;font-weight:bold}
 .logo span{color:#e60018}
 header a{color:white;text-decoration:none}
+
 main{
   max-width:650px;
   margin:65px auto;
   padding:0 20px;
 }
+
 .card{
   background:white;
   padding:32px;
   border-radius:15px;
   box-shadow:0 8px 30px #0000000b;
 }
+
 h1{font-size:32px;margin:0 0 10px}
 .intro{color:#777;line-height:1.6}
+
 label{
   display:block;
   margin:25px 0 8px;
   font-weight:bold;
   font-size:13px;
 }
+
 input{
   width:100%;
   padding:14px;
@@ -50,6 +59,7 @@ input{
   border-radius:8px;
   font-size:16px;
 }
+
 button{
   width:100%;
   margin-top:15px;
@@ -62,25 +72,32 @@ button{
   font-weight:bold;
   cursor:pointer;
 }
+
 button:disabled{opacity:.6;cursor:not-allowed}
+
 #message{
   margin-top:18px;
   font-size:14px;
   line-height:1.5;
 }
+
 #result{
   display:none;
   margin-top:28px;
   padding-top:25px;
   border-top:1px solid #eee;
 }
+
 .order-id{color:#777;font-size:13px}
+
 .current-status{
   font-size:25px;
   font-weight:bold;
   margin:8px 0 22px;
 }
+
 .steps{margin-top:22px}
+
 .step{
   display:flex;
   gap:13px;
@@ -88,6 +105,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
   padding:12px 0;
   color:#999;
 }
+
 .dot{
   width:13px;
   height:13px;
@@ -95,8 +113,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
   background:#ddd;
   flex-shrink:0;
 }
+
 .step.done{color:#222;font-weight:bold}
 .step.done .dot{background:#26934b}
+
 .cancelled{
   padding:13px;
   background:#fff0f0;
@@ -104,12 +124,67 @@ button:disabled{opacity:.6;cursor:not-allowed}
   border-radius:8px;
   font-weight:bold;
 }
+
+/* COURIER TRACKING */
+.courier-box{
+  display:none;
+  margin-top:25px;
+  padding:20px;
+  background:#faf8f7;
+  border:1px solid #eee;
+  border-radius:10px;
+}
+
+.courier-box h3{
+  margin:0 0 18px;
+  font-size:18px;
+}
+
+.courier-detail{
+  margin:12px 0;
+  font-size:14px;
+  line-height:1.5;
+}
+
+.courier-detail span{
+  display:block;
+  color:#888;
+  font-size:12px;
+  margin-bottom:4px;
+}
+
+.courier-detail strong{
+  overflow-wrap:anywhere;
+}
+
+.track-parcel-button{
+  display:block;
+  width:100%;
+  margin-top:18px;
+  padding:14px;
+  background:#111;
+  color:white;
+  text-align:center;
+  text-decoration:none;
+  border-radius:8px;
+  font-size:14px;
+  font-weight:bold;
+}
+
+.courier-unavailable{
+  color:#888;
+  font-size:13px;
+  line-height:1.5;
+  margin-top:15px;
+}
+
 footer{
   text-align:center;
   color:#888;
   padding:30px 15px;
   font-size:12px;
 }
+
 @media(max-width:500px){
   main{margin:35px auto}
   .card{padding:23px}
@@ -119,6 +194,7 @@ footer{
 </head>
 
 <body>
+
 <header>
   <div class="logo">Hoshi <span>Studio</span></div>
   <a href="/">Back to Store</a>
@@ -126,13 +202,16 @@ footer{
 
 <main>
   <section class="card">
+
     <h1>Track Your Order</h1>
+
     <p class="intro">
       Enter your Order ID below to check the latest status of your Hoshi Studio order.
     </p>
 
     <form id="trackForm">
       <label for="orderId">Your Order ID</label>
+
       <input
         id="orderId"
         type="text"
@@ -141,21 +220,59 @@ footer{
         maxlength="40"
         autocomplete="off"
       >
+
       <button id="trackButton" type="submit">Track Order</button>
     </form>
 
     <div id="message" role="status" aria-live="polite"></div>
 
     <section id="result">
+
       <div class="order-id">ORDER ID</div>
       <strong id="resultId"></strong>
 
       <p style="color:#777;margin-bottom:5px">Current Order Status</p>
+
       <div class="current-status" id="currentStatus"></div>
 
       <div id="progress" class="steps"></div>
+
       <p id="orderDate" style="color:#888;font-size:12px"></p>
+
+      <!-- COURIER DETAILS -->
+      <section id="courierBox" class="courier-box">
+
+        <h3>Courier Tracking Details</h3>
+
+        <div class="courier-detail">
+          <span>Courier Company</span>
+          <strong id="courierName"></strong>
+        </div>
+
+        <div class="courier-detail">
+          <span>Tracking Number / AWB</span>
+          <strong id="trackingNumber"></strong>
+        </div>
+
+        <a
+          id="trackParcelButton"
+          class="track-parcel-button"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display:none"
+        >
+          Track Parcel
+        </a>
+
+        <p id="courierUnavailable" class="courier-unavailable" style="display:none">
+          Courier tracking link is not available yet.
+        </p>
+
+      </section>
+
     </section>
+
   </section>
 </main>
 
@@ -193,6 +310,54 @@ function showProgress(status) {
   `).join('');
 }
 
+/* SHOW COURIER DETAILS */
+function showCourierDetails(data) {
+  const courierBox = document.getElementById('courierBox');
+  const courierName = document.getElementById('courierName');
+  const trackingNumber = document.getElementById('trackingNumber');
+  const trackParcelButton = document.getElementById('trackParcelButton');
+  const courierUnavailable = document.getElementById('courierUnavailable');
+
+  courierBox.style.display = 'none';
+  trackParcelButton.style.display = 'none';
+  courierUnavailable.style.display = 'none';
+
+  courierName.textContent = '';
+  trackingNumber.textContent = '';
+  trackParcelButton.removeAttribute('href');
+
+  const name = String(data.courierName || '').trim();
+  const number = String(data.trackingNumber || '').trim();
+  const trackingUrl = String(data.trackingUrl || '').trim();
+
+  if(!name && !number) {
+    return;
+  }
+
+  courierName.textContent = name || 'Not provided';
+  trackingNumber.textContent = number || 'Not provided';
+
+  courierBox.style.display = 'block';
+
+  try {
+    const url = new URL(trackingUrl);
+
+    if(
+      url.protocol === 'https:' &&
+      !url.username &&
+      !url.password
+    ) {
+      trackParcelButton.href = url.href;
+      trackParcelButton.style.display = 'block';
+    } else {
+      courierUnavailable.style.display = 'block';
+    }
+
+  } catch(error) {
+    courierUnavailable.style.display = 'block';
+  }
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
 
@@ -201,6 +366,7 @@ form.addEventListener('submit', async event => {
   result.style.display = 'none';
   message.style.color = '#555';
   message.textContent = 'Checking your order...';
+
   button.disabled = true;
   button.textContent = 'Please wait...';
 
@@ -217,9 +383,12 @@ form.addEventListener('submit', async event => {
     }
 
     document.getElementById('resultId').textContent = data.orderId;
+
     document.getElementById('currentStatus').textContent = data.status;
 
     showProgress(data.status);
+
+    showCourierDetails(data);
 
     document.getElementById('orderDate').textContent =
       data.createdAt
@@ -232,11 +401,22 @@ form.addEventListener('submit', async event => {
   } catch(error) {
     message.style.color = '#c00020';
     message.textContent = error.message;
+
   } finally {
     button.disabled = false;
     button.textContent = 'Track Order';
   }
 });
+
+/* AUTO LOAD ORDER ID FROM URL */
+const urlOrderId = new URLSearchParams(window.location.search).get('id');
+
+if(urlOrderId) {
+  document.getElementById('orderId').value = urlOrderId;
+  form.requestSubmit();
+}
 </script>
+
 </body>
 </html>
+```
