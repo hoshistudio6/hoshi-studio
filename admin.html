@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -38,8 +39,15 @@ th{font-size:11px;color:#777;text-transform:uppercase}
 .detail{font-size:13px;overflow-wrap:anywhere}
 .detail span{display:block;color:#777;font-size:11px;margin-bottom:4px}
 .address{grid-column:1/-1}
-.item-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #eee;font-size:13px}
+
+/* Ordered product image styling */
+.item-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #eee;font-size:13px}
 .item-row:first-of-type{border-top:0}
+.item-product{display:flex;align-items:center;gap:10px;min-width:0}
+.item-thumb{width:48px;height:48px;object-fit:cover;border-radius:7px;border:1px solid #eee;flex-shrink:0}
+.item-name{overflow-wrap:anywhere}
+.item-row>b{flex-shrink:0}
+
 .payment-box{background:#fff8e8;border:1px solid #f1e2bd;border-radius:9px;padding:13px;margin-top:13px}
 .payment-box h3{margin:0 0 10px;font-size:14px}
 .payment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -220,7 +228,19 @@ function renderItems(items) {
       <h3>Ordered Products</h3>
       ${items.map(item => `
         <div class="item-row">
-          <span>${escapeHtml(item.name || 'Product')} × ${Number(item.quantity)||1}</span>
+          <div class="item-product">
+            ${item.image ? `
+              <img
+                class="item-thumb"
+                src="${escapeHtml(item.image)}"
+                alt="${escapeHtml(item.name || 'Product')}"
+                loading="lazy"
+              >
+            ` : ''}
+            <div class="item-name">
+              ${escapeHtml(item.name || 'Product')} × ${Number(item.quantity)||1}
+            </div>
+          </div>
           <b>${money((Number(item.price)||0)*(Number(item.quantity)||1))}</b>
         </div>
       `).join('')}
