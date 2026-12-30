@@ -139,7 +139,8 @@ function staticFile(res, target) {
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.webp': 'image/webp',
-    '.svg': 'image/svg+xml'
+    '.svg': 'image/svg+xml',
+    '.mp4': 'video/mp4'
   };
 
   fs.readFile(target, (error, file) => {
@@ -263,7 +264,6 @@ async function initializeDatabase() {
     )
   `);
 
-  // Migration tracking table
   await pool.query(`
     CREATE TABLE IF NOT EXISTS app_migrations (
       name TEXT PRIMARY KEY,
@@ -271,7 +271,6 @@ async function initializeDatabase() {
     )
   `);
 
-  // Remove all old products only once
   const migration = await pool.query(
     'SELECT name FROM app_migrations WHERE name = $1',
     ['remove-old-products']
@@ -290,7 +289,6 @@ async function initializeDatabase() {
     console.log('Old product cleanup already completed.');
   }
 
-  // Import old orders only. Existing orders are preserved.
   const oldOrders = read(ordersFile, []);
 
   for (const order of oldOrders) {
@@ -568,7 +566,7 @@ async function handleRequest(req, res) {
     }
   }
 
-  // CASH ON DELIVERY ORDERS
+  // CASH ON DELIVERY ORDERS - EXISTING ROUTE PRESERVED
   if (
     pathname === '/api/orders' &&
     req.method === 'POST'
@@ -653,7 +651,10 @@ async function handleRequest(req, res) {
       orderId: order.id,
       createdAt: order.createdAt,
       status: order.status || 'Pending',
-      paymentStatus: order.paymentStatus || 'Pending'
+      paymentStatus: order.paymentStatus || 'Pending',
+      courierName: order.courierName || '',
+      trackingNumber: order.trackingNumber || '',
+      trackingUrl: order.trackingUrl || ''
     });
   }
 
@@ -768,6 +769,78 @@ async function handleRequest(req, res) {
     );
 
     return send(res, 200, { ok: true });
+  }
+
+  // UPDATE COURIER TRACKING DETAILS
+  if (
+    pathname.startsWith('/api/admin/orders/') &&
+    pathname.endsWith('/courier') &&
+    req.method === 'POST'
+  ) {
+    if (needsLogin(req, res)) return;
+
+    const body = await parse(req);
+
+    const id = decodeURIComponent(
+      pathname.split('/').slice(-2, -1)[0]
+    );
+
+    const courierName = String(body.courierName || '').trim();
+    const trackingNumber = String(body.trackingNumber || '').trim();
+    const trackingUrl = String(body.trackingUrl || '').trim();
+
+    if (courierName.length > 80 || trackingNumber.length > 100) {
+      return send(res, 400, {
+        error: 'Courier name or tracking number is too long.'
+      });
+    }
+
+    if (trackingUrl) {
+      try {
+        const parsedUrl = new URL(trackingUrl);
+
+        if (
+          parsedUrl.protocol !== 'https:' ||
+          !parsedUrl.hostname ||
+          parsedUrl.username ||
+          parsedUrl.password
+        ) {
+          throw new Error('Invalid URL');
+        }
+      } catch {
+        return send(res, 400, {
+          error: 'Please enter a valid HTTPS tracking link.'
+        });
+      }
+    }
+
+    const result = await pool.query(
+      'SELECT data FROM orders WHERE id = $1',
+      [id]
+    );
+
+    if (!result.rows.length) {
+      return send(res, 404, {
+        error: 'Order not found.'
+      });
+    }
+
+    const updatedOrder = {
+      ...result.rows[0].data,
+      courierName,
+      trackingNumber,
+      trackingUrl
+    };
+
+    await pool.query(
+      'UPDATE orders SET data = $1::jsonb WHERE id = $2',
+      [JSON.stringify(updatedOrder), id]
+    );
+
+    return send(res, 200, {
+      ok: true,
+      order: updatedOrder
+    });
   }
 
   // UPDATE ORDER STATUS
