@@ -57,6 +57,15 @@ th{font-size:11px;color:#777;text-transform:uppercase}
 .payment-paid{background:#ddf0d8;color:#216b27}
 .payment-created{background:#fff0c2;color:#805900}
 .payment-other{background:#eee;color:#444}
+.courier-box{background:#f7f7f7;border:1px solid #e8e8e8;border-radius:9px;padding:14px;margin-top:13px}
+.courier-box h3{margin:0 0 10px;font-size:14px}
+.courier-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.courier-field{min-width:0}
+.courier-field.full{grid-column:1/-1}
+.courier-field label{margin:0 0 5px}
+.courier-field input{width:100%;padding:10px;border:1px solid #ddd;border-radius:7px;font:13px Arial}
+.courier-save{margin-top:12px}
+.courier-help{font-size:11px;color:#777;margin:8px 0 0}
 #orderMessage{font-size:12px;color:#26732a;margin-top:10px}
 dialog{border:0;border-radius:14px;width:min(500px,calc(100% - 30px));padding:28px;box-shadow:0 15px 50px #0004}
 dialog::backdrop{background:#0008}
@@ -78,7 +87,8 @@ table{min-width:600px}
 .order-top{align-items:flex-start;flex-direction:column}
 .order-right{text-align:left;width:100%}
 .status-select{max-width:100%}
-.customer-grid,.payment-grid{grid-template-columns:1fr}
+.customer-grid,.payment-grid,.courier-grid{grid-template-columns:1fr}
+.courier-field.full{grid-column:auto}
 .address{grid-column:auto}
 }
 </style>
@@ -294,6 +304,25 @@ async function load() {
           ${renderPayment(o)}
           ${renderCustomer(o.customer || {})}
           ${renderItems(o.items)}
+          <div class="courier-box">
+            <h3>Courier Tracking Details</h3>
+            <div class="courier-grid">
+              <div class="courier-field">
+                <label for="courier-name-${safeId}">Courier Company</label>
+                <input id="courier-name-${safeId}" class="courier-name" type="text" maxlength="80" value="${escapeHtml(o.courierName || '')}" placeholder="e.g. Delhivery, Blue Dart">
+              </div>
+              <div class="courier-field">
+                <label for="tracking-number-${safeId}">Tracking Number / AWB</label>
+                <input id="tracking-number-${safeId}" class="tracking-number" type="text" maxlength="100" value="${escapeHtml(o.trackingNumber || '')}" placeholder="Enter tracking number">
+              </div>
+              <div class="courier-field full">
+                <label for="tracking-url-${safeId}">Courier Tracking Link (HTTPS)</label>
+                <input id="tracking-url-${safeId}" class="tracking-url" type="url" value="${escapeHtml(o.trackingUrl || '')}" placeholder="https://courier-website.com/track">
+              </div>
+            </div>
+            <button type="button" class="courier-save save-courier" data-id="${safeId}">Save Courier Details</button>
+            <p class="courier-help">Customer ko ye details Track Order page par dikhengi. Courier status automatically sync nahi hota.</p>
+          </div>
           <p><b>Total Amount: ${money(o.total)}</b></p>
         </div>`;
     }).join('') : '<p style="color:#777">Orders from your store will appear here.</p>';
@@ -325,6 +354,47 @@ async function updateOrderStatus(id,status,select) {
 $('#orders').addEventListener('change',e => {
   if(!e.target.classList.contains('order-status')) return;
   updateOrderStatus(e.target.dataset.id,e.target.value,e.target);
+});
+
+$('#orders').addEventListener('click', async e => {
+  const saveButton = e.target.closest('.save-courier');
+  if(!saveButton) return;
+
+  const orderId = saveButton.dataset.id;
+  const orderCard = saveButton.closest('.order');
+  const courierName = orderCard.querySelector('.courier-name').value.trim();
+  const trackingNumber = orderCard.querySelector('.tracking-number').value.trim();
+  const trackingUrl = orderCard.querySelector('.tracking-url').value.trim();
+
+  if(trackingUrl) {
+    try {
+      const parsed = new URL(trackingUrl);
+      if(parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+        throw new Error('Please enter a valid HTTPS tracking link.');
+      }
+    } catch(error) {
+      alert(error.message || 'Please enter a valid HTTPS tracking link.');
+      return;
+    }
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving...';
+  $('#orderMessage').textContent = 'Saving courier details...';
+
+  try {
+    await api('/api/admin/orders/' + encodeURIComponent(orderId) + '/courier', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({courierName,trackingNumber,trackingUrl})
+    });
+    await load();
+    $('#orderMessage').textContent = 'Courier details saved successfully!';
+  } catch(error) {
+    alert(error.message);
+    saveButton.disabled = false;
+    saveButton.textContent = 'Save Courier Details';
+  }
 });
 
 function clearPreview() {
